@@ -1,15 +1,15 @@
 {
-  "name": "postalcode",
+  "name": "zipcodekit",
   "description": "Postal code tools for JavaScript and TypeScript. Coming soon.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BlueRival/postalcode.git"
+    "url": "git+https://github.com/BlueRival/zipcodekit.git"
   },
-  "homepage": "https://github.com/BlueRival/postalcode#readme",
+  "homepage": "https://github.com/BlueRival/zipcodekit#readme",
   "bugs": {
-    "url": "https://github.com/BlueRival/postalcode/issues"
+    "url": "https://github.com/BlueRival/zipcodekit/issues"
   },
   "keywords": ["postal code", "postcode", "zip code", "zip"],
   "files": ["LICENSE", "README.md"],
