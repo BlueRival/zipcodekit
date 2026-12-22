@@ -20,6 +20,7 @@
     "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && node lint/must-not-compile.mts",
     "test-watch": "vitest",
     "test": "vitest run --coverage",
+    "test:real": "rm -rf .real zipcodekit-*.tgz && npm pack --silent && sh test/real/install-package.sh zipcodekit-*.tgz && node .real/load.cjs && node .real/load.mjs",
     "metrics": "npm test && npm pack --dry-run --json > coverage/pack.json && (oxlint -f json > coverage/lint.json || true) && (npm audit --json > coverage/audit.json || true) && node .github/scripts/metrics.mts write",
     "prepack": "npm run build",
     "prepare": "husky"

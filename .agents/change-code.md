@@ -6,5 +6,5 @@
 4. A change to a public type: add a use to `test/consumer/use.cts` and `test/consumer/use.mts`, and a wrong use that
    must not compile to `test/consumer/misuse/misuse.mts`, marked `// does not compile:`.
 5. Update README.md when what the package does changes.
-6. Run the four commands in AGENTS.md. Coverage may not drop; commit the updated `.github/metrics.json`.
+6. Run the five commands in AGENTS.md. Coverage may not drop; commit the updated `.github/metrics.json`.
 7. Open a draft pull request. Scope: `minor` for a new function or option, `major` when existing code can break.

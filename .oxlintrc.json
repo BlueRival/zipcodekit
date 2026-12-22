@@ -245,5 +245,5 @@
       "rules": { "no-undefined": "error" }
     }
   ],
-  "ignorePatterns": ["coverage", "dist"]
+  "ignorePatterns": ["coverage", "dist", ".real"]
 }
