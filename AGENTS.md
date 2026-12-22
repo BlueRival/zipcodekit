@@ -10,8 +10,8 @@ CONTRIBUTING.md says how to work on this repository.
 ## Commands
 
 - `nvm use`: the Node.js version for development, from `.nvmrc`.
-- `npm run lint`, `npm run typecheck`, `npm run typecheck:package`, `npm run metrics`: run all four before a pull
-  request.
+- `npm run lint`, `npm run typecheck`, `npm run typecheck:package`, `npm run metrics`, `npm run test:real`: run all
+  five before a pull request.
 - `npm run metrics` runs the tests and records coverage, test count, test time and the package size in
   `.github/metrics.json`. `npm test` fails when coverage drops below what that file records.
 

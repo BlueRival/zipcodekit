@@ -4,5 +4,5 @@
 2. Write a test in `test/unit` that fails the same way, before any fix.
 3. Find the first wrong decision in the code, and fix it there. Do not add a special case where the fault only
    shows.
-4. Run the four commands in AGENTS.md.
+4. Run the five commands in AGENTS.md.
 5. Open a draft pull request with scope `revision`, and a change log item that starts with `Fixed:`.
