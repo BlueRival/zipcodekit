@@ -6,8 +6,26 @@ Thank you for helping. Everyone who takes part follows the [code of conduct](COD
 - To report a vulnerability, never open an issue: follow [SECURITY.md](SECURITY.md).
 - To change the code or the documentation, open a pull request.
 
-zipcodekit has no code yet. The build, the tests and the release automation come with the first code, and this file
-will then say how to run them.
+## Build and test
+
+Use the Node.js version in `.nvmrc`, then run `npm ci`.
+
+| Command                     | What it does                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run build`             | Compiles `src` into `dist`.                                                                 |
+| `npm run format`            | Formats every file with Prettier.                                                           |
+| `npm run lint`              | Builds the package, then runs oxlint and refuses comments that switch a check off.          |
+| `npm run typecheck`         | Checks the types of the code and its tests.                                                 |
+| `npm run typecheck:package` | Checks the built package as a user of it sees it, and that wrong uses of it do not compile. |
+| `npm test`                  | Runs the tests. Fails when coverage drops below `.github/metrics.json`.                     |
+| `npm run metrics`           | Runs the tests and records coverage, tests and package size in `.github/metrics.json`.      |
+
+- Write the test first and see it fail.
+- The code has no `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls itself. The
+  linter refuses each one.
+- A commit runs the formatter, the linter and the type check.
+
+The release automation does not exist yet.
 
 ## Open a pull request
 
