@@ -10,7 +10,10 @@ CONTRIBUTING.md says how to work on this repository.
 ## Commands
 
 - `nvm use`: the Node.js version for development, from `.nvmrc`.
-- There is no build or test yet. They come with the first code.
+- `npm run lint`, `npm run typecheck`, `npm run typecheck:package`, `npm run metrics`: run all four before a pull
+  request.
+- `npm run metrics` runs the tests and records coverage, test count, test time and the package size in
+  `.github/metrics.json`. `npm test` fails when coverage drops below what that file records.
 
 ## Pull requests
 
@@ -20,3 +23,7 @@ CONTRIBUTING.md says how to work on this repository.
   and a `## Change log` list.
 - Never set the version, and never edit `CHANGELOG.md`.
 - An agent never approves or labels a pull request it did not get the admin's go-ahead for.
+
+## Procedures
+
+Read the file in `.agents/` that matches the work before starting it. `.agents/index.md` lists them.

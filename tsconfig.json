@@ -1,0 +1,39 @@
+{
+  // Checks the types of the library and of its tests. Writes no files: tsconfig.build.json does.
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2023",
+    "lib": ["es2023"],
+    // No "type" in package.json, so node20 makes CommonJS: require() of the package then works
+    // on every Node.js 22 release, and import works too.
+    "module": "node20",
+    "types": ["node", "vitest/globals"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": false,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.mts",
+    "test/**/*.ts",
+    "test/lint/**/*.mts",
+    "test/release/**/*.mts",
+    ".github/scripts/**/*.mts",
+    "lint/**/*.mts",
+    "bin/**/*.mts",
+    "vitest.config.mts"
+  ]
+}
