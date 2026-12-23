@@ -1,11 +1,12 @@
 name: Re-run
 
 # GitHub cancels a job when no runner takes it. That says nothing about the code, but it
-# fails the run. This runs the failed jobs of such a run again, up to the number of attempts
-# in .github/scripts/rerun-rules.mts. Any other failure waits for a person.
+# fails the run, and a failed release holds back every release after it. This runs the failed
+# jobs of such a run again, up to the number of attempts in .github/scripts/rerun-rules.mts.
+# Any other failure waits for a person.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Release]
     types: [completed]
 
 permissions:

@@ -27,8 +27,6 @@ Use the Node.js version in `.nvmrc`, then run `npm ci`.
 - A commit runs the formatter, the linter and the type check. GitHub runs every check on each pull request, and the
   tests on every Node.js line that Node.js still supports.
 
-The release automation does not exist yet.
-
 ## Open a pull request
 
 1. Fork the repository on GitHub, make a branch from `main`, and open a pull request against `main`.
@@ -37,10 +35,75 @@ The release automation does not exist yet.
    `change_scope: major`.
 4. The section `## Change log` lists each thing a user of zipcodekit would notice, one item each. A change with
    nothing for users has one item that starts with `Internal:`.
-5. Do not set the version, and do not edit `CHANGELOG.md`. The release bot will write them.
+5. Do not set the version, and do not edit `CHANGELOG.md`. The release bot writes them.
 
-## Who may merge
+## Releases
 
-Anyone may fork this repository, open a pull request, and review one. Only an organization admin decides what merges
-into `main`. A pull request from anyone outside the `owners` team merges only after an admin approves its current head
-commit, in person.
+Every change reaches `main` through a pull request, and every merged pull request is a release on npm, under the tag
+`latest`.
+
+Who may merge: anyone may clone or fork this repository, open a pull request, and review one. Only an organization
+admin decides what merges into `main`, and the release bot does the merging.
+
+- A pull request from anyone outside the `owners` team merges only after an admin approves its current head commit,
+  in person. An agent may review it and comment; it never approves it.
+- GitHub does not let an author approve their own pull request. An admin puts their own pull request in the release
+  queue with the label `release`, or by running the queue by hand.
+- The release queue admits a pull request only on one of those approvals, checked against the admin role at that
+  moment. The write role is not enough, and the bot never admits its own work.
+- The bot merges through a bypass that works only on pull requests: it never pushes to `main`, and it never merges
+  past a failing or missing check.
+
+Each GitHub release has the package exactly as npm has it, with its build provenance signed through Sigstore: which
+workflow built it, from which commit. To check that a package was built by the release workflow of this repository:
+`gh attestation verify zipcodekit-<version>.tgz --repo BlueRival/zipcodekit`.
+
+1. The pull request description has one line that states the scope of the change:
+   - `change_scope: revision` for a fix, or a change users do not notice. 2.1.4 becomes 2.1.5.
+   - `change_scope: minor` for a new feature that keeps existing code working. 2.1.4 becomes 2.2.0.
+   - `change_scope: major` for a change that can break existing code. 2.1.4 becomes 3.0.0.
+2. The description has a section `## Change log`: a list with one item for each thing a user of zipcodekit would
+   notice. A change with nothing for users has one item that starts with `Internal:`. A description without the
+   section, or with an empty one, fails the Change log check, which also shows the version a merge now would get.
+3. A pull request enters the release queue only when an admin approves its current head commit. Passing checks alone
+   never merge anything. An admin approves a pull request in one of three ways:
+   - an approving review on GitHub;
+   - the label `release`, for a pull request the admin opened, because GitHub does not let the author of a pull
+     request approve it;
+   - Actions, Release queue, Run workflow, or `gh workflow run release-queue.yml -f pull_request=<number>`.
+
+   A push after the approval needs a new approval. Pull requests are merged one at a time, in the order they were
+   approved. At its turn, the queue puts the branch on top of `main` as it is then, and adds one commit last. That
+   commit sets the version in `package.json` and `package-lock.json`, and writes the release, with its version, the
+   day and those items, at the top of `CHANGELOG.md`. Do not set the version or write that file by hand. When the
+   branch does not apply on `main`, the queue says so on the pull request and moves on: rebase the branch on `main`,
+   push, and approve it again.
+
+4. Lint and the type checks run on the latest LTS version of Node.js, and the tests on each supported version. The
+   package is built and packed once, as it is published, then installed and loaded with `require` and with `import`
+   on each supported version, on Linux x64. zipcodekit has no code that depends on the operating system or the
+   processor, so no other system is tested. Every check has to pass before the merge: lint, the type checks, the
+   tests, the real runs, CodeQL, the dependency review, npm audit and Socket. The last job of CI writes into the
+   summary of the run how long the run took, against the limit in `.github/test-time.json`.
+5. The queue marks that commit with the check `Version`, waits until the required checks pass, and the release bot
+   merges the pull request. Only then does the next pull request get its turn. Two rule sets guard `main`. The rule
+   set `main` requires every check, `Version` among them, which only the queue sets, so nothing reaches `main` outside
+   the queue. The rule set `main review` requires a review from a code owner (`.github/CODEOWNERS`); the release bot
+   may skip that one rule, on a pull request only, because the admin's approval let the pull request into the queue. A
+   failed check, or a push to the branch, ends the turn; the pull request needs a new approval. The queue runs its own
+   code from `main` only, never code from the pull request. The queue cannot push to a fork, so for a pull request
+   from a fork it pushes the approved commit, with its version commit, to the branch `fork/<number>` of this
+   repository, merges a pull request from that branch, and closes the fork's pull request with a link to it.
+   Socket, another company, reports one of the required checks. Where the rule set requires `Outside checks` in its
+   place, which only the queue sets, an outage of Socket does not stop a release. An outside check that fails ends the
+   turn like any other. One that has not reported 15 minutes after every other check passed is left out only when the
+   status page of its company says that its service does not work as it should. The queue then says so on the pull
+   request, and opens an issue to read the late result. `.github/scripts/outside-rules.mts` holds the rule.
+6. Merging tags the commit `v<version>`, and the tag publishes the package to npm and creates the GitHub release.
+   Releases run one at a time, in the order of their tags. A release that fails is run again by hand: Actions,
+   Release, Run workflow, or `gh workflow run release.yml -f tag=v<version>`.
+   The last step of the release writes into the summary of the run how long it took from the merge to npm, against
+   the limit in `.github/metrics.json`.
+
+A pull request from Dependabot needs no scope line and no change log. It counts as a revision, its one change log
+item is `Internal:` and its title. Like every pull request, it waits for an admin's approval.

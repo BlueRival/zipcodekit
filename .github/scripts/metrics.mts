@@ -2,9 +2,9 @@
 // repository; npm test leaves its coverage summary and its JSON report in coverage/.
 //
 //   write  records what the test run measured in the file, with the lint problems, the known
-//          vulnerabilities and the size of the package from the reports npm run metrics leaves
-//          in coverage/, keeps the comparable packages, and sets the size ceiling from them
-//          (npm run metrics does this).
+//          vulnerabilities, the Scorecard score and the size of the package from the reports
+//          npm run metrics leaves in coverage/, keeps the release time limit and the
+//          comparable packages, and sets the size ceiling from them (npm run metrics does this).
 //   check  fails when the file no longer holds the coverage the run measured, or the package
 //          is above its size ceiling, and notes the test count, the test time and the size
 //          against the file (CI does this, after it writes coverage/pack.json).
@@ -26,6 +26,7 @@ const SUMMARY_FILE = 'coverage/coverage-summary.json';
 const REPORT_FILE = 'coverage/tests.json';
 const LINT_FILE = 'coverage/lint.json';
 const AUDIT_FILE = 'coverage/audit.json';
+const SCORECARD_FILE = 'coverage/scorecard.json';
 const PACK_FILE = 'coverage/pack.json';
 const USAGE = 'Usage: node .github/scripts/metrics.mts write|check';
 
@@ -71,6 +72,9 @@ const lintSchema = z.object({
 const auditSchema = z.object({
   metadata: z.object({ vulnerabilities: z.object({ total: count }) }),
 });
+
+// The Scorecard API's result for the repository.
+const scorecardSchema = z.object({ score: z.number().min(0).max(10) });
 
 // npm pack --dry-run --json: one entry for the one package, with its unpacked size: the
 // measure npm gives every published package as dist.unpackedSize.
@@ -120,11 +124,17 @@ try {
       JSON.parse(readText(AUDIT_FILE)),
       `${AUDIT_FILE} is not an npm audit JSON report`,
     );
+    const scorecard = parseWith(
+      scorecardSchema,
+      JSON.parse(readText(SCORECARD_FILE)),
+      `${SCORECARD_FILE} is not a Scorecard result`,
+    );
     const metrics = {
       ...recorded,
       ...measured,
       lintWarnings: lint.diagnostics.length,
       vulnerabilities: audit.metadata.vulnerabilities.total,
+      scorecard: scorecard.score,
       size: {
         ...recorded.size,
         bytes: unpackedSize,

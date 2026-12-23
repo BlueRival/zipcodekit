@@ -9,9 +9,9 @@ name: Real runs
 on:
   workflow_call:
     inputs:
-      ref:
+      tag:
         description: >-
-          The tag to pack the package from. Empty: the commit the workflow runs for. The
+          The release tag to pack the package from. Empty: the commit the workflow runs for. The
           real runs always use the scripts of that commit, so an older package is tested by
           the newest scripts.
         type: string
@@ -27,7 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          # Only a tag, never a branch or a pull request: the steps below run the code of it.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
           persist-credentials: false
       # The latest LTS version of Node.js there is, whatever .nvmrc says.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -38,7 +39,7 @@ jobs:
       # zipcodekit is moved to that version. ci.yml says how.
       - name: .nvmrc names the latest LTS version of Node.js
         run: test "$(cat .nvmrc)" = "$(node --print 'process.versions.node.split(".")[0]')"
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       # Builds the package first: see "prepack" in package.json.
       - name: Pack the package as it is published
         run: npm pack

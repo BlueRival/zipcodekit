@@ -2,7 +2,7 @@
   "name": "zipcodekit",
   "description": "Postal code tools for JavaScript and TypeScript. Coming soon.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BlueRival/zipcodekit.git"
@@ -21,7 +21,7 @@
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "test:real": "rm -rf .real zipcodekit-*.tgz && npm pack --silent && sh test/real/install-package.sh zipcodekit-*.tgz && node .real/load.cjs && node .real/load.mjs",
-    "metrics": "npm test && npm pack --dry-run --json > coverage/pack.json && (oxlint -f json > coverage/lint.json || true) && (npm audit --json > coverage/audit.json || true) && node .github/scripts/metrics.mts write",
+    "metrics": "npm test && npm pack --dry-run --json > coverage/pack.json && (oxlint -f json > coverage/lint.json || true) && (npm audit --json > coverage/audit.json || true) && curl -fsS -o coverage/scorecard.json https://api.securityscorecards.dev/projects/github.com/BlueRival/zipcodekit && node .github/scripts/metrics.mts write",
     "prepack": "npm run build",
     "prepare": "husky"
   },
