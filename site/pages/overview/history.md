@@ -1,3 +1,7 @@
+## 0.1.6 - 2026-12-24
+
+- Internal: a test checks the pages for bluerival.com.
+
 ## 0.1.5 - 2026-12-24
 
 - Internal: a page for each connector on bluerival.com.
