@@ -6,5 +6,5 @@ import type { DataRelease } from './download.ts';
 export const DATA_RELEASE: DataRelease = {
   url: 'https://github.com/BlueRival/zipcodekit/releases/download/data-2026/',
   manifestSha256:
-    '5aab0c8c7d8f7d2c52a145c4ebeab0b6a2d393ce6e98f2f52acc79b998110fcf',
+    'e54000846dcfca8e546554623aa4830546ecfd785125443879aede62c10fc694',
 };
