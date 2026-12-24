@@ -2,3 +2,5 @@ node_modules
 coverage
 dist
 .real
+# Written by the release bot only.
+CHANGELOG.md
