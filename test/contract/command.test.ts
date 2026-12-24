@@ -270,20 +270,24 @@ describe('the command line', () => {
 });
 
 // The lines that the README and the project's page tell people to type, with the mock
-// connector in place of the one for PostgreSQL.
+// connector in place of the real one.
 const documented = (file: string): readonly string[] =>
   [
     ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').matchAll(
       /^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu,
     ),
   ].map(({ groups }) =>
-    (groups?.['line'] ?? '').replace('--to postgres', '--to mock'),
+    (groups?.['line'] ?? '').replace(/--to [a-z]+/u, '--to mock'),
   );
 
 describe('the documentation', () => {
   it.each([
     ['README.md', 5],
     ['site/pages/overview/examples/loading.md', 2],
+    ['site/pages/postgres/page.md', 1],
+    ['site/pages/mongodb/page.md', 1],
+    ['site/pages/mysql/page.md', 1],
+    ['site/pages/elasticsearch/page.md', 1],
   ])('shows only lines that work, in %s', async (file, count) => {
     const lines = documented(file);
     assert.equal(lines.length, count);

@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: MongoDB
+title: The MongoDB connector for zipcodekit - BlueRival
+description: Zipcode Kit loads US ZIP codes into MongoDB and keeps the old data live until the new data is ready.
+hero:
+  title: The MongoDB connector for zipcodekit
+  lead: Zipcode Kit loads US ZIP codes into MongoDB and keeps the old data live until the new data is ready.

@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: Elasticsearch
+title: The Elasticsearch connector for zipcodekit - BlueRival
+description: Zipcode Kit loads US ZIP codes into Elasticsearch 9 and keeps the old data live until the new data is ready.
+hero:
+  title: The Elasticsearch connector for zipcodekit
+  lead: Zipcode Kit loads US ZIP codes into Elasticsearch 9 and keeps the old data live until the new data is ready.
