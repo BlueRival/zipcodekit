@@ -1,0 +1,36 @@
+{
+  "year": 2026,
+  "license": "Public domain: a work of the United States Government (17 U.S.C. 105).",
+  "credit": "U.S. Census Bureau",
+  "expected": {
+    "zips": 33791,
+    "inSeveralStates": 137,
+    "inSeveralCounties": 10186
+  },
+  "sources": {
+    "points": {
+      "name": "2026 Gazetteer, ZIP Code Tabulation Areas",
+      "vintage": "2026",
+      "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip",
+      "sha256": "f1e9046b91f6e60686a99343cb2752834c02b0764939403b331c78c017e2c54c"
+    },
+    "counties": {
+      "name": "2020 ZIP Code Tabulation Area to County Relationship File",
+      "vintage": "2020",
+      "url": "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
+      "sha256": "3ed41278d637dc249e0323306f68be8a6c234e3090f4de88ef328dee71aeaaaf"
+    },
+    "states": {
+      "name": "2020 State Codes",
+      "vintage": "2020",
+      "url": "https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt",
+      "sha256": "167942161ec455bf7b0ee81b6ad76c109eb65e63136125d3683f8a44f51bbc66"
+    },
+    "boundaries": {
+      "name": "2026 TIGER/Line, ZIP Code Tabulation Areas",
+      "vintage": "2026",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/ZCTA520/tl_2026_us_zcta520.zip",
+      "sha256": "563a12245eacd2d2f9bafe58314e918fbf70dedd33750b1fff8a280acb317d12"
+    }
+  }
+}

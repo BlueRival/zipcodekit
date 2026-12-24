@@ -179,6 +179,7 @@
         "src/**",
         "lint/**",
         "bin/**",
+        "builder/**",
         ".github/scripts/**",
         "test/real/*.mts"
       ],

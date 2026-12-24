@@ -31,6 +31,8 @@
     "test/**/*.ts",
     "test/lint/**/*.mts",
     "test/release/**/*.mts",
+    "test/builder/**/*.mts",
+    "builder/**/*.mts",
     ".github/scripts/**/*.mts",
     "lint/**/*.mts",
     "bin/**/*.mts",
