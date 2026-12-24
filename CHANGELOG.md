@@ -1,5 +1,24 @@
 # Change log
 
+## 0.1.2 - 2026-12-24
+
+- Fixed: a place name with a Unicode line separator no longer stops a load.
+- Loading reads the data files faster.
+
+## 0.1.1 - 2026-12-24
+
+- Internal: analyze the code with SonarQube Cloud.
+
+## 0.1.0 - 2026-12-24
+
+- Added: the command `zipcodekit load`, which loads US ZIP codes into a database, and `zipcodekit plan`, which prints what it would create.
+- Added: the connector interface, and `zipcodekit/test-kit` to test a connector with.
+- Removed: `distanceKm`, and loading the package with `require`.
+
+## 0.0.4 - 2026-12-24
+
+- Internal: build the ZIP data files from the files of the US Census Bureau.
+
 ## 0.0.3 - 2026-12-24
 
 - Internal: remove the checks that the shared workflow replaces.
