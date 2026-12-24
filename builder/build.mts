@@ -8,18 +8,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseWith } from '../.github/scripts/parse.mts';
+import { parseWith } from '../src/parse.ts';
 import { problems } from './check.mts';
 import { getSource, readAll, unpack, writeRecords } from './files.mts';
 import {
-  type FileName,
   manifestText,
   type SourceName,
   type Sources,
   sourcesSchema,
 } from './manifest.mts';
 import { toMultiPolygon } from './polygons.mts';
-import type { BoundaryRecord, PointRecord } from './records.mts';
+import type { BoundaryRecord, Part, PointRecord } from '../src/records.ts';
 import { readColumn, readShapes } from './shapefile.mts';
 import { readPlaces, readPoints } from './tables.mts';
 
@@ -94,7 +93,7 @@ async function build(downloads: string, output: string): Promise<void> {
   if (wrong.length > 0) {
     throw new Error(`The data is not complete:\n${wrong.join('\n')}`);
   }
-  const path = (name: FileName): string => join(output, `${name}.ndjson.gz`);
+  const path = (name: Part): string => join(output, `${name}.ndjson.gz`);
   const files = {
     points: await writeRecords(path('points'), points),
     states: await writeRecords(path('states'), states),

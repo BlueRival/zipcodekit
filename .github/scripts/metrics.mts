@@ -11,7 +11,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { parseWith } from './parse.mts';
+import { parseWith } from '../../src/parse.ts';
 import {
   METRICS_FILE,
   measuredMetrics,

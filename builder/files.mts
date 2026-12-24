@@ -9,7 +9,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { z } from 'zod';
-import type { Unchecked } from '../.github/scripts/parse.mts';
+import type { Unchecked } from '../src/parse.ts';
 import type { WrittenFile } from './manifest.mts';
 
 const chunkSchema = z.instanceof(Buffer);

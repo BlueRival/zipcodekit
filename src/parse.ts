@@ -1,5 +1,6 @@
 // Turns a value nothing has checked into a typed one, through a schema.
 
+import { inspect } from 'node:util';
 import type { z } from 'zod';
 
 /** A value nothing has checked yet. Only a schema may turn it into a typed value. */
@@ -37,3 +38,7 @@ export function parseWith<Schema extends z.ZodType>(
   }
   return result.data;
 }
+
+/** What a caught value says. */
+export const messageOf = (caught: Unchecked): string =>
+  caught instanceof Error ? caught.message : inspect(caught);

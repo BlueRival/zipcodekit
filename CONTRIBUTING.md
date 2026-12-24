@@ -10,22 +10,22 @@ Thank you for helping. Everyone who takes part follows the [code of conduct](COD
 
 Use the Node.js version in `.nvmrc`, then run `npm ci`.
 
-| Command                     | What it does                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm run build`             | Compiles `src` into `dist`.                                                                       |
-| `npm run format`            | Formats every file with Prettier.                                                                 |
-| `npm run lint`              | Builds the package, then runs oxlint and refuses comments that switch a check off.                |
-| `npm run typecheck`         | Checks the types of the code and its tests.                                                       |
-| `npm run typecheck:package` | Checks the built package as a user of it sees it, and that wrong uses of it do not compile.       |
-| `npm test`                  | Runs the tests. Fails when coverage drops below `.github/metrics.json`.                           |
-| `npm run metrics`           | Runs the tests and records coverage, tests and package size in `.github/metrics.json`.            |
-| `npm run test:real`         | Packs the package as it is published, installs it, and loads it with `require` and with `import`. |
+| Command                     | What it does                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run build`             | Compiles `src` into `dist`.                                                                 |
+| `npm run format`            | Formats every file with Prettier.                                                           |
+| `npm run lint`              | Builds the package, then runs oxlint and refuses comments that switch a check off.          |
+| `npm run typecheck`         | Checks the types of the code and its tests.                                                 |
+| `npm run typecheck:package` | Checks the built package as a user of it sees it, and that wrong uses of it do not compile. |
+| `npm test`                  | Runs the tests. Fails when coverage drops below `.github/metrics.json`.                     |
+| `npm run metrics`           | Runs the tests and records coverage, tests and package size in `.github/metrics.json`.      |
+| `npm run test:real`         | Packs the package as it is published, installs it, and runs the command.                    |
 
 - Write the test first and see it fail.
 - The code has no `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls itself. The
   linter refuses each one.
 - A commit runs the formatter, the linter and the type check. GitHub runs every check on each pull request, and the
-  tests on every Node.js line that Node.js still supports.
+  tests on the oldest and the newest version of Node.js that `engines` in `package.json` allows.
 
 `.github/pipeline.json` holds what GitHub runs, and on which versions of Node.js.
 
@@ -86,8 +86,7 @@ commit of the shared workflow that zipcodekit uses.
    push, and approve it again.
 
 4. Lint and the type checks run on the latest LTS version of Node.js, and the tests on each supported version. The
-   package is built and packed once, as it is published, then installed and loaded with `require` and with `import`
-   on each supported version, on Linux x64. zipcodekit has no code that depends on the operating system or the
+   package is built and packed once, as it is published, then installed and run on each supported version, on Linux x64. zipcodekit has no code that depends on the operating system or the
    processor, so no other system is tested. Every check has to pass before the merge: lint, the type checks, the
    tests, the real runs, CodeQL, Socket, the dependency review and npm audit. When the service of
    Socket is down, the queue merges without its result, and opens an issue to read it later.

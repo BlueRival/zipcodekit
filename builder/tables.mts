@@ -2,8 +2,8 @@
 // "|", and the names of the columns on the first line.
 
 import { z } from 'zod';
-import { parseWith } from '../.github/scripts/parse.mts';
-import type { CountyRecord, PointRecord, StateRecord } from './records.mts';
+import { parseWith } from '../src/parse.ts';
+import type { CountyRecord, PointRecord, StateRecord } from '../src/records.ts';
 
 const MAX_NAME = 100;
 

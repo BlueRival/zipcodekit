@@ -2,7 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { type Ring, toMultiPolygon } from '../../builder/polygons.mts';
+import { toMultiPolygon } from '../../builder/polygons.mts';
+import type { Ring } from '../../src/records.ts';
 
 // A square from (x, y), clockwise, as a shapefile stores an outer ring.
 const outer = (x: number, y: number, size: number): Ring => [

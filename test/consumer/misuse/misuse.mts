@@ -2,10 +2,11 @@
 // and lint/must-not-compile.mts checks that the compiler reports an error on each such line
 // and on no other. It is type checked, never run.
 
-import { distanceKm, type GeoPoint } from 'zipcodekit';
+import { type Batch, ConnectorError, type Part } from 'zipcodekit';
 
-const from: GeoPoint = { lat: 39.5, lon: -104.9 };
+export const part: Part = 'cities'; // does not compile: there is no such part
+export const error = new ConnectorError('broken', 'text'); // does not compile: no such code
 
-distanceKm(from); // does not compile: the second place is missing
-distanceKm(from, { lat: 40 }); // does not compile: the longitude is missing
-distanceKm(from, { lat: '40', lon: '-105' }); // does not compile: degrees are numbers
+export function change(batch: Batch): void {
+  batch.records.length = 0; // does not compile: a connector does not change the records
+}
