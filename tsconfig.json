@@ -2,11 +2,9 @@
   // Checks the types of the library and of its tests. Writes no files: tsconfig.build.json does.
   "compilerOptions": {
     "noEmit": true,
-    "target": "es2023",
-    "lib": ["es2023"],
-    // No "type" in package.json, so node20 makes CommonJS: require() of the package then works
-    // on every Node.js 22 release, and import works too.
-    "module": "node20",
+    "target": "es2025",
+    "lib": ["es2025"],
+    "module": "nodenext",
     "types": ["node", "vitest/globals"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -20,7 +18,10 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "isolatedModules": true,
+    // Imports name the .ts file, so Node.js runs the source as it is. The build writes .js.
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": false,
     "skipLibCheck": true

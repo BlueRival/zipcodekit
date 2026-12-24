@@ -3,8 +3,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    // The compiler allows this only when it writes no files. The library does not need it.
-    "allowImportingTsExtensions": false,
     "types": ["node"],
     "rootDir": "./src",
     "outDir": "./dist",

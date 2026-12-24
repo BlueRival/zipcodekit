@@ -1,8 +1,54 @@
-// A user's file that loads zipcodekit with import. It is type checked, never run.
+// A connector as its author writes it, on the built package. It is type checked, never run.
 
-import { distanceKm, type GeoPoint } from 'zipcodekit';
+import {
+  type Batch,
+  type Connect,
+  ConnectorError,
+  type Load,
+  PARTS,
+} from 'zipcodekit';
+import { connectorTests, type TestTarget } from 'zipcodekit/test-kit';
 
-const from: GeoPoint = { lat: 39.5, lon: -104.9 };
-const km: number = distanceKm(from, { lat: 40, lon: -105 });
+function count(batch: Batch): number {
+  switch (batch.part) {
+    case 'boundaries':
+      return batch.records.flatMap(record => record.geometry.coordinates)
+        .length;
+    case 'points':
+      return batch.records.filter(record => record.lat > 0).length;
+    case 'states':
+    case 'counties':
+      return batch.records.length;
+    default:
+      return batch satisfies never;
+  }
+}
 
-console.error(km);
+const load: Load = {
+  async write(batch) {
+    await Promise.resolve(count(batch));
+  },
+  commit: async () => {
+    await Promise.resolve();
+  },
+  rollback: async () => {
+    await Promise.resolve();
+  },
+};
+
+export const connect: Connect = async url =>
+  await Promise.resolve({
+    parts: PARTS,
+    plan: async parts => await Promise.resolve(parts.map(part => part)),
+    prepare: async () => {
+      await Promise.reject(new ConnectorError('denied', url));
+    },
+    live: async () => await Promise.resolve({ points: 2026 }),
+    begin: async () => await Promise.resolve(load),
+    close: async () => {
+      await Promise.resolve();
+    },
+  });
+
+export const names = (target: TestTarget): readonly string[] =>
+  connectorTests(target).map(test => test.name);

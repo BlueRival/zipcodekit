@@ -227,9 +227,14 @@
       }
     },
     {
+      // The program itself: it reads the environment once, and passes it in.
+      "files": ["src/main.ts"],
+      "rules": { "no-restricted-properties": "off" }
+    },
+    {
       // The assertions of node:assert are typed as checks of a type. A test that compares
       // two values of one type would be reported as a check that is not needed.
-      "files": ["test/**/*.ts", "test/**/*.mts"],
+      "files": ["test/**/*.ts", "test/**/*.mts", "src/test-kit.ts"],
       "rules": {
         "typescript/no-unnecessary-condition": [
           "error",

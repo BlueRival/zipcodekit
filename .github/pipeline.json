@@ -14,25 +14,27 @@
         "node": "26",
         "run": "npm test && npm pack --dry-run --json > coverage/pack.json && node .github/scripts/metrics.mts check"
       },
-      { "node": "22.18.0" },
-      { "node": "22" },
-      { "node": "24.3.0" },
-      { "node": "24" }
+      {
+        "node": "26.0.0"
+      }
     ]
   },
   "coverage": "coverage/lcov.info",
-  "build": { "run": "npm pack", "files": "zipcodekit-*.tgz" },
+  "build": {
+    "run": "npm pack",
+    "files": "zipcodekit-*.tgz"
+  },
   "real": [
     {
       "name": "Real run",
-      "run": "sh test/real/install-package.sh zipcodekit-*.tgz && node .real/load.cjs && node .real/load.mjs",
+      "run": "sh test/real/install-package.sh zipcodekit-*.tgz && node .real/run.mjs",
       "on": [
-        { "node": "22.18.0" },
-        { "node": "22" },
-        { "node": "24.0.0" },
-        { "node": "24" },
-        { "node": "26.0.0" },
-        { "node": "26" }
+        {
+          "node": "26.0.0"
+        },
+        {
+          "node": "26"
+        }
       ]
     }
   ],

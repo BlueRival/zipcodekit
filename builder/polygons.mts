@@ -2,17 +2,7 @@
 // any order: an outer ring runs clockwise, a hole counterclockwise. GeoJSON groups each outer
 // ring with its holes, and runs them the other way (RFC 7946, 3.1.6).
 
-/** Longitude, then latitude, in degrees. */
-export type Position = readonly [lon: number, lat: number];
-
-/** A closed line: the last position is the first one again. */
-export type Ring = readonly Position[];
-
-/** The area of one ZIP, as GeoJSON writes it. */
-export interface MultiPolygon {
-  readonly type: 'MultiPolygon';
-  readonly coordinates: readonly (readonly Ring[])[];
-}
+import type { MultiPolygon, Position, Ring } from '../src/records.ts';
 
 interface Box {
   readonly west: number;

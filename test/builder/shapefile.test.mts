@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import type { Ring } from '../../builder/polygons.mts';
 import { readColumn, readShapes } from '../../builder/shapefile.mts';
+import type { Ring } from '../../src/records.ts';
 
 const SQUARE = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0];
 

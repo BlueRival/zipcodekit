@@ -1,27 +1,20 @@
-// What a data release says about itself: its files, and where each field comes from.
+// Which sources a data year is made from, and the manifest of its files.
 
 import { z } from 'zod';
+import { type DataFile, type Manifest, sourceSchema } from '../src/manifest.ts';
 import {
   type BoundaryRecord,
   type CountyRecord,
   FORMAT,
+  type Part,
   type PointRecord,
   type StateRecord,
-} from './records.mts';
+} from '../src/records.ts';
 
 const MAX_TEXT = 300;
 
 const text = z.string().min(1).max(MAX_TEXT);
 const count = z.int().min(1);
-const sha256 = z.string().regex(/^[\da-f]{64}$/u);
-
-const sourceSchema = z.strictObject({
-  name: text,
-  /** The year whose borders the source describes. */
-  vintage: z.string().regex(/^\d{4}$/u),
-  url: z.url({ protocol: /^https$/u }),
-  sha256,
-});
 
 /** builder/sources.json: the exact files a data year is made from, and what they must hold. */
 export const sourcesSchema = z.strictObject({
@@ -44,16 +37,8 @@ export const sourcesSchema = z.strictObject({
 export type Sources = z.output<typeof sourcesSchema>;
 export type SourceName = keyof Sources['sources'];
 
-/** The files of a data release. Each can be downloaded alone. */
-export type FileName = 'points' | 'states' | 'counties' | 'boundaries';
-
 /** A file as it was written. */
-export interface WrittenFile {
-  readonly file: string;
-  readonly records: number;
-  readonly bytes: number;
-  readonly sha256: string;
-}
+export type WrittenFile = Omit<DataFile, 'fields'>;
 
 // The source of each field of each file.
 const FIELDS = {
@@ -91,10 +76,10 @@ const FIELDS = {
 /** The text of manifest.json. */
 export function manifestText(
   sources: Sources,
-  files: Readonly<Record<FileName, WrittenFile>>,
+  files: Readonly<Record<Part, WrittenFile>>,
 ): string {
   const { license, credit } = sources;
-  const manifest = {
+  const manifest: Manifest = {
     format: FORMAT,
     year: sources.year,
     files: {

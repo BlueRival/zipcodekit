@@ -2,7 +2,7 @@
 // Shapefile Technical Description" (July 1998), tables 1 and 2 and "Polygon". The attributes
 // are in a dBASE file next to it, one record for each shape, in the same order.
 
-import type { Position, Ring } from './polygons.mts';
+import type { Position, Ring } from '../src/records.ts';
 
 /** The bytes of a file that this code only reads. */
 export interface Bytes {
