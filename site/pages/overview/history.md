@@ -1,3 +1,7 @@
+## 0.1.11 - 2026-12-24
+
+- Internal: the page on bluerival.com lists the four database packages.
+
 ## 0.1.10 - 2026-12-24
 
 - Internal: the documents say who may approve a pull request, and that nobody bypasses a test.

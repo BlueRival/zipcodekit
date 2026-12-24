@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { Lexer } from 'marked';
 import type { Token } from 'marked';
 import { isHeading, markdownProblems } from './site-markdown.mts';
+import { packageProblems } from './site-packages.mts';
 import { pageTextProblems } from './site-page.mts';
 import {
   furtherPageProblems,
@@ -66,6 +67,15 @@ function folderProblems(files: Files): readonly string[] {
   return [...found, ...missingFiles(files)];
 }
 
+function earlyAccessProblems(
+  earlyAccess: boolean | undefined,
+  released: boolean,
+): readonly string[] {
+  return earlyAccess !== undefined && released
+    ? [`${PROJECT}: early_access is used only with released: false.`]
+    : [];
+}
+
 function projectProblems(files: Files): readonly string[] {
   const { value, problems } = readYaml(
     Project,
@@ -75,7 +85,7 @@ function projectProblems(files: Files): readonly string[] {
   if (value === undefined) {
     return problems;
   }
-  const found = [
+  return [
     ...loadProblems(value, publicOf(files, 'public/'), PROJECT),
     ...[
       value.tag_line,
@@ -83,11 +93,16 @@ function projectProblems(files: Files): readonly string[] {
       ...Object.values(value.requirements ?? {}),
     ].flatMap(text => fieldProblems(text, PROJECT)),
     ...nameProblems(value.pages ?? [], files),
+    ...(value.type === 'npm-package'
+      ? packageProblems({
+          main: value.package ?? value.name,
+          packages: value.packages,
+          pages: value.pages,
+          saysNeeded: value.needs_package !== undefined,
+        })
+      : []),
+    ...earlyAccessProblems(value.early_access, value.released),
   ];
-  if (value.early_access !== undefined && value.released) {
-    found.push(`${PROJECT}: early_access is used only with released: false.`);
-  }
-  return found;
 }
 
 function overviewProblems(files: Files): readonly string[] {

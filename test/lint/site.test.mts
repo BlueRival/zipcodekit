@@ -99,6 +99,10 @@ const withGuide = (
     ...files,
   });
 
+/** The valid folder with a further page and these lines about further packages. */
+const withPackages = (lines: string): ReadonlyMap<string, string> =>
+  withGuide({ 'project.yaml': `${PROJECT}\npages: [guide]\n${lines}` });
+
 describe('site/, checked against the specification of the website', () => {
   it('finds no problem in the folder of this project', () => {
     const { files, problems } = readSite(SITE);
@@ -166,6 +170,16 @@ describe('site/, checked against the specification of the website', () => {
       siteProblems(
         withPoints(
           `${'a'.repeat(260)}\n\nThey said <b>"about 5 minutes"</b>. Read about caches.`,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('takes a further package that has its page', () => {
+    expect(
+      siteProblems(
+        withPackages(
+          'needs_package: true\npackages: [{ package: "@example/a", use: It adds a., page: guide, requirements: { A: "9" } }]',
         ),
       ),
     ).toEqual([]);
@@ -339,6 +353,37 @@ describe('site/, checked against the specification of the website', () => {
         'badges: [{ text: CI, picture: "https://x.example/a.svg", href: /oss, size: 2 }]',
       ),
       'Unrecognized key: "size"',
+    ],
+    [
+      'needs_package without packages',
+      withPackages('needs_package: true'),
+      'only with packages',
+    ],
+    [
+      'a further package whose page is not in pages',
+      withPackages('packages: [{ package: a, use: It adds a., page: gone }]'),
+      'the page gone of a is not in pages',
+    ],
+    [
+      'the main package as a further one',
+      withPackages(
+        'packages: [{ package: example, use: It adds a., page: guide }]',
+      ),
+      'the package example is named twice',
+    ],
+    [
+      'two packages with one page',
+      withPackages(
+        'packages: [{ package: a, use: It adds a., page: guide }, { package: b, use: It adds b., page: guide }]',
+      ),
+      'two packages have the page guide',
+    ],
+    [
+      'a version of a further package',
+      withPackages(
+        'packages: [{ package: a, use: It adds a., page: guide, version: "1" }]',
+      ),
+      'Unrecognized key: "version"',
     ],
     // Section 5: page.yaml.
     [
