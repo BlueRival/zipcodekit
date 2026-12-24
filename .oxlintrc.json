@@ -116,6 +116,18 @@
             "allow": [
               { "from": "lib", "name": ["Error"] },
               { "from": "package", "name": ["Ranged"], "package": "oxlint" },
+              {
+                "from": "package",
+                "name": [
+                  "Token",
+                  "Image",
+                  "Link",
+                  "Code",
+                  "Heading",
+                  "Generic"
+                ],
+                "package": "marked"
+              },
               { "from": "package", "name": ["ZodType"], "package": "zod" }
             ],
             "ignoreInferredTypes": true,
@@ -200,6 +212,11 @@
         "max-params": ["error", 3],
         "max-statements": ["error", 15]
       }
+    },
+    {
+      // The fields of the files of site/ are named by the website's specification.
+      "files": ["lint/site-schema.mts"],
+      "rules": { "zipcodekit/camelcase": "off" }
     },
     {
       // What the library and a lint rule may not read: the environment, the clock and random
