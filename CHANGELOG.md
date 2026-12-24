@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.5 - 2026-12-24
+
+- Internal: a page for each connector on bluerival.com.
+
 ## 0.1.4 - 2026-12-24
 
 - Internal: the page on bluerival.com is built from this repository.
