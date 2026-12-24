@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -267,4 +267,29 @@ describe('the command line', () => {
     await assert.rejects(type('load --to mock --include zip'), /include/u);
     await assert.rejects(type('load all --to mock'), /Not understood: all/u);
   });
+});
+
+// The lines that the README tells people to type, with the mock
+// connector in place of the one for PostgreSQL.
+const documented = (file: string): readonly string[] =>
+  [
+    ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').matchAll(
+      /^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu,
+    ),
+  ].map(({ groups }) =>
+    (groups?.['line'] ?? '').replace('--to postgres', '--to mock'),
+  );
+
+describe('the documentation', () => {
+  it.each([['README.md', 5]])(
+    'shows only lines that work, in %s',
+    async (file, count) => {
+      const lines = documented(file);
+      assert.equal(lines.length, count);
+      for (const line of lines) {
+        await type(line);
+      }
+      assert.equal(printed.at(-1), 'Done. The data of 2026 is live.');
+    },
+  );
 });
