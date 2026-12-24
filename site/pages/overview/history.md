@@ -1,3 +1,7 @@
+## 0.1.9 - 2026-12-24
+
+- Internal: the code owner is the `maintainers` team.
+
 ## 0.1.8 - 2026-12-24
 
 - Internal: the data builder imports its list of sources.
