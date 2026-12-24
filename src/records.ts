@@ -18,7 +18,12 @@ const MIN_POSITIONS = 4;
 const zip = z.string().regex(/^\d{5}$/u);
 const lon = z.number().min(-180).max(180);
 const lat = z.number().min(-90).max(90);
-const name = z.string().min(1).max(MAX_NAME);
+// PostgreSQL cannot hold the character U+0000, and no control character belongs in a name.
+const name = z
+  .string()
+  .min(1)
+  .max(MAX_NAME)
+  .regex(/^\P{Cc}*$/u, 'no control characters');
 const stateLetters = z.string().regex(/^[A-Z]{2}$/u);
 // In square meters.
 const area = z.int().min(0).max(MAX_AREA);

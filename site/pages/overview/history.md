@@ -1,3 +1,7 @@
+## 0.1.7 - 2026-12-24
+
+- Fixed: a control character in a name of the data is refused before it reaches the database.
+
 ## 0.1.6 - 2026-12-24
 
 - Internal: a test checks the pages for bluerival.com.
