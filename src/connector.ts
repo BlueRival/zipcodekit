@@ -39,7 +39,7 @@ export interface Connector {
   live(): Promise<Readonly<Partial<Record<Part, number>>>>;
   /**
    * Starts a load that replaces the parts it names, and leaves the others as they are. Clears
-   * what a load that never ended has left.
+   * what a load that never ended has left. Refuses while another load is running.
    */
   begin(dataset: Dataset): Promise<Load>;
   /** Ends the connection. */
@@ -58,6 +58,7 @@ export type Connect = (url: string) => Promise<Connector>;
  * - `newer_layout`: a newer version of the connector made the structure.
  * - `name_taken`: something that no connector made has a name that the structure needs.
  * - `not_supported`: the database lacks something the connector needs.
+ * - `busy`: another load is running.
  */
 export type ConnectorErrorCode =
   | 'unreachable'
@@ -65,7 +66,8 @@ export type ConnectorErrorCode =
   | 'not_prepared'
   | 'newer_layout'
   | 'name_taken'
-  | 'not_supported';
+  | 'not_supported'
+  | 'busy';
 
 /** An expected failure. Its message says what to do, and never holds the address. */
 export class ConnectorError extends Error {

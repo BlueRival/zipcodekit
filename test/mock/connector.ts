@@ -22,12 +22,15 @@ export interface Memory {
   readonly layout: 'mine' | 'newer';
   readonly prepared: Pick<Set<Part>, 'add' | 'has'>;
   readonly live: Pick<Map<Part, Live>, 'get' | 'set' | 'entries'>;
+  /** The connection whose load is running. */
+  readonly running: Pick<Set<symbol>, 'add' | 'delete' | 'size'>;
 }
 
 export const emptyMemory = (): Memory => ({
   layout: 'mine',
   prepared: new Set(),
   live: new Map(),
+  running: new Set(),
 });
 
 function refuseNewer({ layout }: Readonly<Pick<Memory, 'layout'>>): void {
@@ -98,7 +101,11 @@ export function queriesOf(read: () => Memory): Queries {
   };
 }
 
-function beginLoad(memory: Memory, { year, parts }: Dataset): Load {
+function beginLoad(
+  memory: Memory,
+  connection: symbol,
+  { year, parts }: Dataset,
+): Load {
   const written: Batch[] = [];
   return {
     async write(batch) {
@@ -110,16 +117,19 @@ function beginLoad(memory: Memory, { year, parts }: Dataset): Load {
         const batches = written.filter(batch => batch.part === part);
         memory.live.set(part, { year, batches });
       }
+      memory.running.delete(connection);
       await Promise.resolve();
     },
     async rollback() {
       written.length = 0;
+      memory.running.delete(connection);
       await Promise.resolve();
     },
   };
 }
 
 export function mockConnector(memory: Memory): Connector {
+  const connection = Symbol('connection');
   const missing = (parts: readonly Part[]): readonly Part[] => {
     refuseNewer(memory);
     return parts.filter(part => !memory.prepared.has(part));
@@ -146,9 +156,14 @@ export function mockConnector(memory: Memory): Connector {
       if (missing(dataset.parts).length > 0) {
         throw new ConnectorError('not_prepared', 'Run prepare first.');
       }
-      return await Promise.resolve(beginLoad(memory, dataset));
+      if (memory.running.size > 0) {
+        throw new ConnectorError('busy', 'Another load is running.');
+      }
+      memory.running.add(connection);
+      return await Promise.resolve(beginLoad(memory, connection, dataset));
     },
     async close() {
+      memory.running.delete(connection);
       await Promise.resolve();
     },
   };

@@ -294,6 +294,20 @@ const tests: Readonly<Record<string, Test>> = {
       });
     },
 
+  'a second load is refused while one is running': async target => {
+    await using(target, async connector => {
+      await connector.prepare(ALL.parts);
+      const load = await write(connector, ALL, FIRST);
+      await using(target, async other => {
+        await assert.rejects(other.begin(ALL), hasCode('busy'));
+      });
+      await load.commit();
+      const next = await connector.begin(ALL);
+      await next.rollback();
+    });
+    await checkFirst(target.queries);
+  },
+
   'a load takes several batches of a thousand records': async target => {
     const records = nextPoints(3000);
     await using(target, async connector => {

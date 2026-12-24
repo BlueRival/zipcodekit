@@ -49,6 +49,7 @@ describe('a connector with a fault', () => {
     assert.deepEqual(failed, [
       'nobody sees a load before its commit',
       'a load that is cut off changes nothing, and the next one works',
+      'a second load is refused while one is running',
     ]);
   });
 
