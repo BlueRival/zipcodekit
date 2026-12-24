@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.4 - 2026-12-24
+
+- Internal: the page on bluerival.com is built from this repository.
+
 ## 0.1.3 - 2026-12-24
 
 - The README explains the command, the data and its limits.
