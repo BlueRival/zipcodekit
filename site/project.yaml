@@ -12,6 +12,35 @@ requirements:
   Node.js: 26 or newer
 license: MIT
 pages: [postgres, mongodb, mysql, elasticsearch]
+needs_package: true
+packages:
+  - package: '@zipcodekit/postgres'
+    use: This package lets Zipcode Kit load US ZIP codes into PostgreSQL.
+    page: postgres
+    repository: https://github.com/BlueRival/zipcodekit-postgres-connector
+    requirements:
+      Node.js: 26 or newer
+      PostgreSQL: with PostGIS
+  - package: '@zipcodekit/mongodb'
+    use: This package lets Zipcode Kit load US ZIP codes into MongoDB.
+    page: mongodb
+    repository: https://github.com/BlueRival/zipcodekit-mongodb-connector
+    requirements:
+      Node.js: 26 or newer
+  - package: '@zipcodekit/mysql'
+    use: This package lets Zipcode Kit load US ZIP codes into MySQL.
+    page: mysql
+    repository: https://github.com/BlueRival/zipcodekit-mysql-connector
+    requirements:
+      Node.js: 26 or newer
+      MySQL: 8.0.26 or newer
+  - package: '@zipcodekit/elasticsearch'
+    use: This package lets Zipcode Kit load US ZIP codes into Elasticsearch.
+    page: elasticsearch
+    repository: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
+    requirements:
+      Node.js: 26 or newer
+      Elasticsearch: '9'
 badges:
   - text: 'Release'
     picture: https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml/badge.svg

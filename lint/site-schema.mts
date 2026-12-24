@@ -49,6 +49,15 @@ const loads = {
 };
 const https = z.url({ protocol: /^https$/u });
 
+// An npm package of the project other than the main one.
+const furtherPackage = z.strictObject({
+  package: line,
+  use: line,
+  page: line,
+  repository: https.optional(),
+  requirements: z.record(line, line).optional(),
+});
+
 const projectFields = {
   schema: z.literal(2),
   name: z.string().regex(/^[A-Za-z][A-Za-z0-9-]*$/u),
@@ -80,6 +89,8 @@ export const Project = z.discriminatedUnion('type', [
     type: z.literal('npm-package'),
     package: line.optional(),
     install_with: z.array(line).min(1).optional(),
+    needs_package: z.boolean().optional(),
+    packages: z.array(furtherPackage).min(1).optional(),
   }),
   z.strictObject({
     ...projectFields,
