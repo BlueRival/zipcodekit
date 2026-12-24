@@ -7,7 +7,6 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseWith } from '../src/parse.ts';
 import { problems } from './check.mts';
 import { getSource, readAll, unpack, writeRecords } from './files.mts';
@@ -19,10 +18,10 @@ import {
 } from './manifest.mts';
 import { toMultiPolygon } from './polygons.mts';
 import type { BoundaryRecord, Part, PointRecord } from '../src/records.ts';
+import sourcesFile from './sources.json' with { type: 'json' };
 import { readColumn, readShapes } from './shapefile.mts';
 import { readPlaces, readPoints } from './tables.mts';
 
-const SOURCES = fileURLToPath(new URL('sources.json', import.meta.url));
 const ZIP_COLUMN = 'ZCTA5CE20';
 
 async function* readBoundaries(
@@ -80,7 +79,7 @@ async function readRecords(archives: Archives): Promise<
 async function build(downloads: string, output: string): Promise<void> {
   const sources = parseWith(
     sourcesSchema,
-    JSON.parse(readFileSync(SOURCES, 'utf8')),
+    sourcesFile,
     'builder/sources.json is not valid',
   );
   const archives = await getSources(sources, downloads);
