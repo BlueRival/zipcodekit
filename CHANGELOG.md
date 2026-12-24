@@ -1,5 +1,10 @@
 # Change log
 
+## 0.1.2 - 2026-12-24
+
+- Fixed: a place name with a Unicode line separator no longer stops a load.
+- Loading reads the data files faster.
+
 ## 0.1.1 - 2026-12-24
 
 - Internal: analyze the code with SonarQube Cloud.
