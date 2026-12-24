@@ -42,5 +42,6 @@
   "codeql": ["javascript-typescript"],
   "outside": ["sonarcloud", "socket"],
   "testTimeMinutes": 6,
-  "releaseTimeMinutes": 6
+  "releaseTimeMinutes": 6,
+  "tell": ["website"]
 }

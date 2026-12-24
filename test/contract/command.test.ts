@@ -269,7 +269,7 @@ describe('the command line', () => {
   });
 });
 
-// The lines that the README tells people to type, with the mock
+// The lines that the README and the project's page tell people to type, with the mock
 // connector in place of the one for PostgreSQL.
 const documented = (file: string): readonly string[] =>
   [
@@ -281,15 +281,15 @@ const documented = (file: string): readonly string[] =>
   );
 
 describe('the documentation', () => {
-  it.each([['README.md', 5]])(
-    'shows only lines that work, in %s',
-    async (file, count) => {
-      const lines = documented(file);
-      assert.equal(lines.length, count);
-      for (const line of lines) {
-        await type(line);
-      }
-      assert.equal(printed.at(-1), 'Done. The data of 2026 is live.');
-    },
-  );
+  it.each([
+    ['README.md', 5],
+    ['site/pages/overview/examples/loading.md', 2],
+  ])('shows only lines that work, in %s', async (file, count) => {
+    const lines = documented(file);
+    assert.equal(lines.length, count);
+    for (const line of lines) {
+      await type(line);
+    }
+    assert.equal(printed.at(-1), 'Done. The data of 2026 is live.');
+  });
 });
