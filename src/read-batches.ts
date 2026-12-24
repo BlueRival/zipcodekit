@@ -1,7 +1,6 @@
 // Reads a data file as batches of records, so that no file is ever in memory as a whole.
 
 import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
 import { createGunzip } from 'node:zlib';
 import { z } from 'zod';
 import { parseWith, type Unchecked } from './parse.ts';
@@ -45,15 +44,40 @@ const toBatch = (part: Part, lines: readonly string[]): Batch =>
     `A record of ${part} does not fit`,
   );
 
+const chunkSchema = z.string();
+
+// The lines of a text. Only a newline ends a line: a name may hold the line separators of
+// Unicode, which node:readline would cut at.
+async function* linesOf(
+  chunks: AsyncIterable<Unchecked>,
+): AsyncGenerator<string> {
+  let started = '';
+  for await (const chunk of chunks) {
+    for (const [index, piece] of chunkSchema
+      .parse(chunk)
+      .split('\n')
+      .entries()) {
+      if (index > 0) {
+        yield started;
+        started = '';
+      }
+      started += piece;
+    }
+  }
+  if (started !== '') {
+    yield started;
+  }
+}
+
 /** The records of a data file, in batches. */
 export async function* readBatches(
   part: Part,
   path: string,
 ): AsyncGenerator<Batch> {
-  const input = createReadStream(path).pipe(createGunzip());
+  const text = createReadStream(path).pipe(createGunzip()).setEncoding('utf8');
   let lines: string[] = [];
   let characters = 0;
-  for await (const line of createInterface({ input })) {
+  for await (const line of linesOf(text)) {
     lines.push(line);
     characters += line.length;
     if (lines.length >= MAX_RECORDS || characters >= MAX_CHARACTERS) {
