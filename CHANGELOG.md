@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.1 - 2026-12-24
+
+- Internal: analyze the code with SonarQube Cloud.
+
 ## 0.1.0 - 2026-12-24
 
 - Added: the command `zipcodekit load`, which loads US ZIP codes into a database, and `zipcodekit plan`, which prints what it would create.
