@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.3 - 2026-12-24
+
+- The README explains the command, the data and its limits.
+
 ## 0.1.2 - 2026-12-24
 
 - Fixed: a place name with a Unicode line separator no longer stops a load.
