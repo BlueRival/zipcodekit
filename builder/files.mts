@@ -57,12 +57,15 @@ export async function getSource(
   return path;
 }
 
+// Where macOS and the Linux machines of GitHub have it.
+const UNZIP = '/usr/bin/unzip';
+
 /** The bytes of the one file in a ZIP archive whose name ends that way. */
 export async function* unpack(
   archive: string,
   ending: string,
 ): AsyncGenerator<Buffer> {
-  const unzip = spawn('unzip', ['-p', archive, `*${ending}`], {
+  const unzip = spawn(UNZIP, ['-p', archive, `*${ending}`], {
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const closed = once(unzip, 'close');
