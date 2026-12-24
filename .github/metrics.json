@@ -5,12 +5,12 @@
     "functions": 100,
     "statements": 100
   },
-  "tests": 257,
-  "testSeconds": 3.7,
+  "tests": 258,
+  "testSeconds": 1.5,
   "lintWarnings": 0,
   "vulnerabilities": 0,
   "size": {
-    "bytes": 59667,
+    "bytes": 59824,
     "ceiling": 9991056,
     "comparables": [
       {

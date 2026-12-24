@@ -51,7 +51,9 @@ const states = array(
     zip: stringMatching(/^\d{5}$/u),
     state: stringMatching(/^[A-Z]{2}$/u),
     fips: stringMatching(/^\d{2}$/u),
-    name: string({ minLength: 1, maxLength: 100, unit: 'binary' }),
+    name: string({ minLength: 1, maxLength: 100, unit: 'binary' }).filter(
+      text => !/\p{Cc}/u.test(text),
+    ),
     landM2: area,
     waterM2: area,
   }),
@@ -75,6 +77,17 @@ describe('a data file', () => {
     const state = { zip: '80001', state: 'CO', fips: '08', name, ...areas };
     const line = JSON.stringify(state);
     assert.deepEqual(await read(`${line}\n${line}`), [state, state]);
+  });
+
+  it('is refused when a name has a control character', async () => {
+    const areas = { landM2: 1, waterM2: 0 };
+    for (const name of ['\u0000', 'Weld\u0000', 'A\nB', '\u0085']) {
+      const state = { zip: '80001', state: 'CO', fips: '08', name, ...areas };
+      await assert.rejects(
+        read(JSON.stringify(state)),
+        /no control characters/u,
+      );
+    }
   });
 
   it('is refused when a line is any other JSON', async () => {
