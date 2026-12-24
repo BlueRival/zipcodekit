@@ -1,3 +1,7 @@
+## 0.1.8 - 2026-12-24
+
+- Internal: the data builder imports its list of sources.
+
 ## 0.1.7 - 2026-12-24
 
 - Fixed: a control character in a name of the data is refused before it reaches the database.
