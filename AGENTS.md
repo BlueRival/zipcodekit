@@ -5,7 +5,7 @@ Home page: https://bluerival.com/oss/zipcodekit. The `homepage` field of `packag
 zipcodekit follows the BlueRival open-source SDLC: `checklist.md` in the `bluerival-oss-sdlc` repository of the
 BlueRival workspace. doublescore is the reference npm project for every file this repository does not have yet.
 
-CONTRIBUTING.md says how to work on this repository.
+CONTRIBUTING.md says how to work on this repository and how a change is released.
 
 ## Commands
 
@@ -21,7 +21,9 @@ CONTRIBUTING.md says how to work on this repository.
   says `Closes #<number>`, and each commit message starts with `#<number> `.
 - The description fills every section of `.github/PULL_REQUEST_TEMPLATE.md`, with exactly one `change_scope:` line
   and a `## Change log` list.
-- Never set the version, and never edit `CHANGELOG.md`.
+- Never set the version, and never edit `CHANGELOG.md`: the release bot writes it from the `## Change log` section.
+- A merged pull request is a release on npm. A pull request merges only through the release queue, after an admin
+  approves its head commit: an approving review, or the label `release` on the admin's own pull request.
 - An agent never approves or labels a pull request it did not get the admin's go-ahead for.
 
 ## Procedures
