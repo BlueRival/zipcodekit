@@ -6,7 +6,6 @@
 [![codecov](https://codecov.io/gh/BlueRival/zipcodekit/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/zipcodekit)
 [![Quality Gate Status](https://sonarqube.us/api/project_badges/measure?project=BlueRival_zipcodekit&metric=alert_status)](https://sonarqube.us/summary/new_code?id=BlueRival_zipcodekit)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/zipcodekit/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/zipcodekit)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18647/badge)](https://www.bestpractices.dev/projects/18647)
 [![Socket Badge](https://badge.socket.dev/npm/package/zipcodekit)](https://badge.socket.dev/npm/package/zipcodekit)
 
 **Zipcode Kit loads US ZIP codes into your own database and keeps the old data live until the new data is ready.**
