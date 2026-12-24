@@ -4,3 +4,4 @@ dist
 .real
 # Written by the release bot only.
 CHANGELOG.md
+site/pages/overview/history.md

@@ -1,0 +1,29 @@
+schema: 2
+name: zipcodekit
+type: npm-package
+released: true
+categories: [location, databases, command-line]
+mascot: homing-pigeon
+tag_line: Zipcode Kit loads US ZIP codes into your own database.
+summary: Zipcode Kit loads 33,791 US ZIP codes into PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, or Elasticsearch 9. Then you can ask your own database which ZIP codes are near a point and which one contains it.
+repository: https://github.com/BlueRival/zipcodekit
+first_released: 2026
+requirements:
+  Node.js: 26 or newer
+license: MIT
+badges:
+  - text: 'Release'
+    picture: https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml/badge.svg
+    href: https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml
+  - text: 'codecov'
+    picture: https://codecov.io/gh/BlueRival/zipcodekit/branch/main/graph/badge.svg
+    href: https://codecov.io/gh/BlueRival/zipcodekit
+  - text: 'Quality Gate Status'
+    picture: https://sonarqube.us/api/project_badges/measure?project=BlueRival_zipcodekit&metric=alert_status
+    href: https://sonarqube.us/summary/new_code?id=BlueRival_zipcodekit
+  - text: 'OpenSSF Scorecard'
+    picture: https://api.scorecard.dev/projects/github.com/BlueRival/zipcodekit/badge
+    href: https://scorecard.dev/viewer/?uri=github.com/BlueRival/zipcodekit
+  - text: 'Socket Badge'
+    picture: https://badge.socket.dev/npm/package/zipcodekit
+    href: https://badge.socket.dev/npm/package/zipcodekit
