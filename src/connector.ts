@@ -59,6 +59,7 @@ export type Connect = (url: string) => Promise<Connector>;
  * - `name_taken`: something that no connector made has a name that the structure needs.
  * - `not_supported`: the database lacks something the connector needs.
  * - `busy`: another load is running.
+ * - `in_use`: something of the person points at a ZIP that is not in the new data.
  */
 export type ConnectorErrorCode =
   | 'unreachable'
@@ -67,7 +68,8 @@ export type ConnectorErrorCode =
   | 'newer_layout'
   | 'name_taken'
   | 'not_supported'
-  | 'busy';
+  | 'busy'
+  | 'in_use';
 
 /** An expected failure. Its message says what to do, and never holds the address. */
 export class ConnectorError extends Error {
