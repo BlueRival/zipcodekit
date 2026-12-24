@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: PostgreSQL
+title: The PostgreSQL connector for zipcodekit - BlueRival
+description: Zipcode Kit loads US ZIP codes into PostgreSQL and keeps the old data live until the new data is ready.
+hero:
+  title: The PostgreSQL connector for zipcodekit
+  lead: Zipcode Kit loads US ZIP codes into PostgreSQL and keeps the old data live until the new data is ready.

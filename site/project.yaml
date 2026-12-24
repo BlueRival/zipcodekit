@@ -11,6 +11,7 @@ first_released: 2026
 requirements:
   Node.js: 26 or newer
 license: MIT
+pages: [postgres, mongodb, mysql, elasticsearch]
 badges:
   - text: 'Release'
     picture: https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml/badge.svg
