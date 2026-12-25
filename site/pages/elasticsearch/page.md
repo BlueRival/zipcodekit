@@ -1,16 +1,16 @@
-## US ZIP codes in Elasticsearch
+## Search ZIP codes by location, state or county
 
-You can look up a ZIP code in Elasticsearch and get its longitude and latitude. You can also start with a longitude and latitude and find the ZIP codes nearby.
+If a shopper enters a ZIP code in your store finder, look up the ZIP code in `zipcodekit-points`. You can use the longitude and latitude as the starting point for the store search.
 
-[Zipcode Kit](/oss/zipcodekit) loads a point for each ZIP code and the states and counties it covers. If a ZIP code crosses a county line, you get a document for each county.
+[Zipcode Kit](/oss/zipcodekit) creates an alias for each index. By default, your app can search `zipcodekit-points`, `zipcodekit-states` and `zipcodekit-counties`. A ZIP code that crosses a county line has a document for each county.
 
-Your app searches aliases that start with `zipcodekit-`. While Zipcode Kit loads new indexes, your app keeps reading the old ones. Once the new data is complete, Zipcode Kit switches all the aliases in one step.
+During an update, the aliases still point to the old indexes. When Zipcode Kit finishes building the new indexes, it switches all the aliases at once. Your app keeps using the same names.
 
-## Load ZIP codes into Elasticsearch
+## Install Zipcode Kit and load the indexes
 
-You need Elasticsearch 9 and Node.js 22 or newer. OpenSearch doesn't work with Zipcode Kit.
+You'll need Elasticsearch 9 and Node.js 22 or later. Zipcode Kit doesn't support OpenSearch.
 
-Install Zipcode Kit and the Elasticsearch connector together. Replace the address, user name and password with your own.
+Install `zipcodekit` and `@zipcodekit/elasticsearch`. Set `ZIPCODEKIT_URL` to your Elasticsearch address with your username and password. The `--to elasticsearch` option selects the Elasticsearch connector.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/elasticsearch
@@ -18,9 +18,11 @@ export ZIPCODEKIT_URL='https://user:password@localhost:9200'
 npx zipcodekit load --to elasticsearch
 ```
 
-## Find ZIP codes near a point
+## Find ZIP codes within 5 kilometers
 
-The Elasticsearch connector comes with the `@elastic/elasticsearch` driver. This program uses the same address you set for the load. It prints the ZIP codes within 5,000 meters of the point, nearest first.
+The connector includes the `@elastic/elasticsearch` client. Run the example in the shell where you set `ZIPCODEKIT_URL`.
+
+The `geo_distance` query finds ZIP code points within 5,000 meters of the coordinates you supply. Sorting by `_geo_distance` puts the closest ZIP codes first.
 
 ```javascript Example of a search near a point
 import { Client } from '@elastic/elasticsearch';
@@ -44,10 +46,10 @@ try {
 }
 ```
 
-## Find the ZIP code that contains a point
+## Which ZIP code contains a point?
 
-To find nearby ZIP codes, Elasticsearch only needs a point for each ZIP code. To find which ZIP code contains your point, Elasticsearch needs the shape of each ZIP code area.
+The nearest point can belong to a neighboring ZIP code. To find the area that contains your coordinates, use the US Census Bureau's estimates of ZIP code boundaries.
 
-Add `--include points,states,counties,boundaries` to the load command. The boundaries are a 326 MB download.
+Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file. Your app can then search the shapes through the `zipcodekit-boundaries` alias.
 
-[All four queries and every field in the Elasticsearch connector README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md)
+Use a `geo_shape` query with the `intersects` relation. The [Elasticsearch connector README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has the full query and the fields in each index.

@@ -4,8 +4,8 @@ type: npm-package
 released: true
 categories: [location, databases, command-line]
 mascot: homing-pigeon
-tag_line: Zipcode Kit loads US ZIP codes into your own database.
-summary: Zipcode Kit loads 33,791 US ZIP codes into PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, or Elasticsearch 9. Then you can ask your own database which ZIP codes are near a point and which one contains it.
+tag_line: Look up US ZIP codes in the database your app already uses.
+summary: With one command, Zipcode Kit loads 33,791 US ZIP codes into PostgreSQL, MongoDB, MySQL or Elasticsearch. Your app can then look up a county or find nearby ZIP codes in your own database.
 repository: https://github.com/BlueRival/zipcodekit
 first_released: 2026
 requirements:
@@ -15,27 +15,27 @@ pages: [postgres, mongodb, mysql, elasticsearch]
 needs_package: true
 packages:
   - package: '@zipcodekit/postgres'
-    use: This package lets Zipcode Kit load US ZIP codes into PostgreSQL.
+    use: The PostgreSQL connector loads ZIP codes into tables you can search with PostGIS.
     page: postgres
     repository: https://github.com/BlueRival/zipcodekit-postgres-connector
     requirements:
       Node.js: 22 or newer
       PostgreSQL: with PostGIS
   - package: '@zipcodekit/mongodb'
-    use: This package lets Zipcode Kit load US ZIP codes into MongoDB.
+    use: The MongoDB connector loads ZIP codes into collections in the database you name.
     page: mongodb
     repository: https://github.com/BlueRival/zipcodekit-mongodb-connector
     requirements:
       Node.js: 22.24 or newer
   - package: '@zipcodekit/mysql'
-    use: This package lets Zipcode Kit load US ZIP codes into MySQL.
+    use: The MySQL connector puts ZIP codes, states and counties in separate tables in your database.
     page: mysql
     repository: https://github.com/BlueRival/zipcodekit-mysql-connector
     requirements:
       Node.js: 22 or newer
       MySQL: 8.0.26 or newer
   - package: '@zipcodekit/elasticsearch'
-    use: This package lets Zipcode Kit load US ZIP codes into Elasticsearch.
+    use: The Elasticsearch connector indexes ZIP codes and gives your app an alias for each index.
     page: elasticsearch
     repository: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
     requirements:

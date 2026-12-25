@@ -1,12 +1,14 @@
-## US ZIP codes in PostgreSQL
+## Look up a county by ZIP code
 
-With Zipcode Kit, you can look up a US ZIP code in your own PostgreSQL database. You get its longitude and latitude and every state and county it covers.
+When someone enters a ZIP code on your form, look up the ZIP code in `zipcodekit.counties`. If the query returns one row, you can fill in the county. If you get more than one, you can let the person choose.
 
-The next time you load the data, your app keeps reading the old data until the new data is ready. Then all the tables switch to the new data in one transaction. Your views and foreign keys keep working.
+The US Census Bureau's 2026 ZIP code data includes 10,186 ZIP codes that cross county lines. The state and county records come from 2020.
 
-## How to load ZIP codes into PostgreSQL
+## Install Zipcode Kit and load the tables
 
-You need Node.js 22 or newer and PostgreSQL with PostGIS. Replace the database address in the example with your own.
+You'll need Node.js 22 or newer. PostGIS must be installed on your PostgreSQL server. If the extension isn't enabled in your database yet, the load command enables it, so your database user needs permission to do that.
+
+Install `zipcodekit` and `@zipcodekit/postgres`. Set `ZIPCODEKIT_URL` to your database address so the password stays out of the load command. The `--to postgres` option selects the PostgreSQL connector.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/postgres
@@ -14,11 +16,15 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres
 ```
 
-Zipcode Kit creates the `zipcodekit` schema and loads the points, states and counties into it.
+Zipcode Kit puts its tables in the `zipcodekit` schema. By default, you get the coordinates for each ZIP code in `points`. The `states` and `counties` tables list every state and county each ZIP code covers.
 
-## Find ZIP codes near a point
+During an update, your app reads the old rows until the new data is ready. PostgreSQL then updates the rows in one transaction. The tables stay in place, so your views and foreign keys keep working.
 
-The PostgreSQL connector comes with the `pg` driver. This program uses the same database address you set for the load. It prints the ZIP codes within 5,000 meters of the point, nearest first.
+## Find ZIP codes within 5 kilometers
+
+Run this example with the same `ZIPCODEKIT_URL` you used for the load. The connector includes the `pg` driver.
+
+PostGIS uses `ST_DWithin` to find ZIP code points within 5,000 meters of your coordinates. The `<->` operator lets you sort the results by distance so the closest ZIP code comes first.
 
 ```javascript Example of a search near a point
 import { Client } from 'pg';
@@ -43,10 +49,10 @@ try {
 }
 ```
 
-## Which ZIP code contains the point?
+## Which ZIP code contains a point?
 
-A search for nearby ZIP codes needs only the points. To find which ZIP code contains the point, you need the shape of each ZIP code area.
+The nearest point can belong to a neighboring ZIP code. To find the area that contains your coordinates, use the US Census Bureau's estimates of ZIP code boundaries.
 
-The boundaries are a 326 MB download. To load all four parts, add `--include points,states,counties,boundaries` to the load command.
+Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file and loads the shapes into `zipcodekit.boundaries`.
 
-[The other three queries and every field in each table](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md)
+Use `ST_Covers` to find the area that contains your point. The [PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has the full query and the columns in each table.

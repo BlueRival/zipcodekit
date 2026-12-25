@@ -2,7 +2,7 @@ schema: 2
 type: content
 label: MongoDB
 title: The MongoDB connector for zipcodekit - BlueRival
-description: Zipcode Kit loads US ZIP codes into MongoDB and keeps the old data live until the new data is ready.
+description: Load 33,791 US ZIP codes into MongoDB with Zipcode Kit. Search by distance with $nearSphere or find the ZIP code area that contains a point with $geoIntersects.
 hero:
-  title: The MongoDB connector for zipcodekit
-  lead: Zipcode Kit loads US ZIP codes into MongoDB and keeps the old data live until the new data is ready.
+  title: Load US ZIP Codes into MongoDB
+  lead: Zipcode Kit loads 33,791 US ZIP codes into your MongoDB database with one command. Your app can search for nearby ZIP codes with the MongoDB driver you already use.

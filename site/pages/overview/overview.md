@@ -1,17 +1,49 @@
-## Overview {#points}
+## How Zipcode Kit Works {#points}
 
-### What county is a ZIP code in?
+### Look up ZIP codes in your own database
 
-For 10,186 ZIP codes, there's more than one right answer. Zipcode Kit gives you a row for each county a ZIP code covers. The same goes for states. 137 ZIP codes cross state lines.
+When someone enters a ZIP code on your form, your app can look up the county in your own database. You can run the query with your existing database driver.
 
-### When do you need ZIP code boundaries?
+Zipcode Kit creates tables in PostgreSQL and MySQL, collections in MongoDB and indexes in Elasticsearch. You don't need a Zipcode Kit account or an API key.
 
-To find ZIP codes near a point, you need the 0.7 MB file of ZIP code locations. To find which ZIP code contains the point, you need the boundaries. That's a 326 MB download.
+### Choose the connector for your database
 
-### What happens if you stop a load halfway through?
+Zipcode Kit is a command-line tool. PostgreSQL, MongoDB, MySQL and Elasticsearch each have a connector package. Install `zipcodekit` and the one connector you need.
 
-Your app keeps reading the old data until Zipcode Kit finishes loading the new data. If you stop the load halfway through, the old data is still there. You can run the same command again.
+For example, if you use PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
 
-### Which ZIP codes are missing?
+### Load the data with one command
 
-ZIP codes with no area, like those for PO boxes or one large organization, aren't in the data. The US Postal Service publishes no ZIP code boundaries. The Census Bureau draws areas from addresses in each census block. Those areas don't match delivery routes.
+Set the environment variable `ZIPCODEKIT_URL` to your database address so your password stays out of the command. Use `--to` to name the database, as in `npx zipcodekit load --to postgres`.
+
+Zipcode Kit creates the tables and indexes. Then it downloads the files from the project's GitHub release. Before loading each file, Zipcode Kit verifies the file's checksum.
+
+### Choose which data to load
+
+By default, Zipcode Kit loads `points`, `states` and `counties`. The `points` file gives you the longitude, latitude, land area and water area of each ZIP code. For all four files, use `--include points,states,counties,boundaries`.
+
+The US Census Bureau's 2026 data covers 33,791 ZIP codes. The state and county records come from 2020. For each ZIP code, you get one row per state and one per county. In all, 137 ZIP codes cross state lines and 10,186 cross county lines.
+
+### Update ZIP codes while your app runs
+
+Your app reads the old data until Zipcode Kit finishes loading the new data. PostgreSQL, MySQL and Elasticsearch switch all the parts at once. MongoDB switches one collection at a time.
+
+If you stop a load halfway through, your app still has the old data. Run the same command again to finish the update.
+
+### Preview changes to your database
+
+To see what Zipcode Kit would change in PostgreSQL, run `npx zipcodekit plan --to postgres`. The `plan` command prints the statements needed to create or update the tables. It leaves your database unchanged.
+
+You can use the same `--to` and `--include` options with `plan` and `load`.
+
+### Find nearby ZIP codes or the one you're in
+
+To find nearby ZIP codes, you only need the 0.7 MB `points` file. Your database measures the distance to one point per ZIP code. The nearest point can belong to a neighboring ZIP code.
+
+To find the ZIP code area that contains your location, load the 326 MB `boundaries` file. Your database can then check your coordinates against the shape of each area.
+
+### Why some ZIP codes are missing
+
+The US Postal Service doesn't publish ZIP code boundaries. The Census Bureau uses addresses in each census block to estimate where the boundaries are.
+
+Some ZIP codes serve only PO boxes or a single large organization. A ZIP code without an area doesn't appear in the Census Bureau's data.
