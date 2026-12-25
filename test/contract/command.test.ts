@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, it } from 'vitest';
 import { z } from 'zod';
 import { HELP, runCommand } from '../../src/command.ts';
 import { getFile, getManifest } from '../../src/download.ts';
-import { type Connector, PARTS } from '../../src/index.ts';
+import { type Connector, type Destination, PARTS } from '../../src/index.ts';
 import { mockTarget } from '../mock/connector.ts';
 
 const URL_OF_DATABASE = 'mock://user:secret@host/zips';
@@ -85,6 +85,7 @@ let status = 200;
 let files = releaseFiles(LINES);
 let manifestSha256 = '';
 let printed: string[] = [];
+let destination: Destination | undefined;
 let target = mockTarget();
 
 const server = createServer((request, response) => {
@@ -131,9 +132,10 @@ async function type(
     version: '1.4.2',
     find: async name => {
       assert.equal(name, 'mock');
-      return await Promise.resolve(async url => {
+      return await Promise.resolve(async (url, given) => {
         assert.equal(url, URL_OF_DATABASE);
-        return { ...(await target.connect()), ...change };
+        destination = given;
+        return { ...(await target.connect(given)), ...change };
       });
     },
     release: { url: address(), manifestSha256 },
@@ -244,6 +246,40 @@ describe('zipcodekit load', () => {
   });
 });
 
+describe('the destination', () => {
+  it('reaches the connector as the person typed it', async () => {
+    await type(
+      'load --to mock --include points --database geo --schema Shared --tables points=my-zips',
+    );
+    assert.deepEqual(destination, {
+      database: 'geo',
+      schema: 'Shared',
+      tables: { points: 'my-zips' },
+    });
+    assert.ok(printed.includes('Loading points into my-zips, 1 records'));
+    assert.deepEqual(await live(), {});
+    await type('plan --to mock --include points --tables points=zips');
+    assert.equal(printed.at(-1), 'make zips');
+  });
+
+  it.each([
+    ['--tables zip_points', /part=name/u],
+    ['--tables zips=points', /tables/u],
+    ['--tables points=a,points=b', /A part is named twice/u],
+    ['--tables points=a,states=A', /Two parts have the same name/u],
+    ['--tables points=zipcodekit_loading_states', /those of the tool itself/u],
+    ['--tables points=a;drop', /only letters, digits/u],
+    [`--tables points=${'a'.repeat(49)}`, /48/u],
+    ['--tables boundaries=b', /names boundaries, which --include leaves out/u],
+    ['--schema a.b', /only letters, digits/u],
+    ['--database', /argument missing/u],
+  ])('refuses %s before it connects', async (options, message) => {
+    destination = undefined;
+    await assert.rejects(type(`load --to mock ${options}`), message);
+    assert.equal(destination, undefined);
+  });
+});
+
 describe('zipcodekit plan', () => {
   it('prints what load would run, and then that nothing is left', async () => {
     await type('plan --to mock --include points,states');
@@ -273,21 +309,22 @@ describe('the command line', () => {
 // connector in place of the real one.
 const documented = (file: string): readonly string[] =>
   [
-    ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').matchAll(
-      /^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu,
-    ),
+    // A command over more than one line is one command.
+    ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+      .replaceAll(/ \\\n */gu, ' ')
+      .matchAll(/^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu),
   ].map(({ groups }) =>
     (groups?.['line'] ?? '').replace(/--to [a-z]+/u, '--to mock'),
   );
 
 describe('the documentation', () => {
   it.each([
-    ['README.md', 5],
+    ['README.md', 6],
     ['site/pages/overview/examples/loading.md', 2],
-    ['site/pages/postgres/page.md', 1],
-    ['site/pages/mongodb/page.md', 1],
-    ['site/pages/mysql/page.md', 1],
-    ['site/pages/elasticsearch/page.md', 1],
+    ['site/pages/postgres/page.md', 2],
+    ['site/pages/mongodb/page.md', 2],
+    ['site/pages/mysql/page.md', 2],
+    ['site/pages/elasticsearch/page.md', 2],
   ])('shows only lines that work, in %s', async (file, count) => {
     const lines = documented(file);
     assert.equal(lines.length, count);

@@ -6,11 +6,17 @@ import {
   type Connector,
   ConnectorError,
   type Dataset,
+  type Destination,
   type Load,
   type Part,
   PARTS,
+  type Tables,
 } from '../../src/index.ts';
 import type { Place, Queries, TestTarget } from '../../src/test-kit.ts';
+
+interface Table {
+  readonly part: Part;
+}
 
 interface Live {
   readonly year: number;
@@ -20,15 +26,16 @@ interface Live {
 /** What the mock database holds. */
 export interface Memory {
   readonly layout: 'mine' | 'newer';
-  readonly prepared: Pick<Set<Part>, 'add' | 'has'>;
-  readonly live: Pick<Map<Part, Live>, 'get' | 'set' | 'entries'>;
+  /** Its tables, by name, and the data that is live in them. */
+  readonly prepared: Pick<Map<string, Table>, 'set' | 'get'>;
+  readonly live: Pick<Map<string, Live>, 'get' | 'set'>;
   /** The connection whose load is running. */
   readonly running: Pick<Set<symbol>, 'add' | 'delete' | 'size'>;
 }
 
 export const emptyMemory = (): Memory => ({
   layout: 'mine',
-  prepared: new Set(),
+  prepared: new Map(),
   live: new Map(),
   running: new Set(),
 });
@@ -55,9 +62,18 @@ const KILOMETERS_PER_DEGREE = 111;
 const distance = (one: Place, other: Place): number =>
   Math.hypot(one.lon - other.lon, one.lat - other.lat) * KILOMETERS_PER_DEGREE;
 
-export function queriesOf(read: () => Memory): Queries {
+const namesOf = (tables: Tables = {}): Readonly<Record<Part, string>> => ({
+  points: 'points',
+  states: 'states',
+  counties: 'counties',
+  boundaries: 'boundaries',
+  ...tables,
+});
+
+export function queriesOf(read: () => Memory, tables?: Tables): Queries {
+  const names = namesOf(tables);
   const batches = (part: Part): readonly Batch[] =>
-    read().live.get(part)?.batches ?? [];
+    read().live.get(names[part])?.batches ?? [];
   const points = () =>
     batches('points').flatMap(batch =>
       batch.part === 'points' ? batch.records : [],
@@ -101,9 +117,14 @@ export function queriesOf(read: () => Memory): Queries {
   };
 }
 
+interface Connection {
+  readonly connection: symbol;
+  readonly tables: Readonly<Record<Part, string>>;
+}
+
 function beginLoad(
   memory: Memory,
-  connection: symbol,
+  { connection, tables }: Connection,
   { year, parts }: Dataset,
 ): Load {
   const written: Batch[] = [];
@@ -115,7 +136,7 @@ function beginLoad(
     async commit() {
       for (const part of parts) {
         const batches = written.filter(batch => batch.part === part);
-        memory.live.set(part, { year, batches });
+        memory.live.set(tables[part], { year, batches });
       }
       memory.running.delete(connection);
       await Promise.resolve();
@@ -128,27 +149,43 @@ function beginLoad(
   };
 }
 
-export function mockConnector(memory: Memory): Connector {
+export function mockConnector(
+  memory: Memory,
+  { tables: chosen }: Destination = {},
+): Connector {
   const connection = Symbol('connection');
+  const tables = namesOf(chosen);
   const missing = (parts: readonly Part[]): readonly Part[] => {
     refuseNewer(memory);
-    return parts.filter(part => !memory.prepared.has(part));
+    return parts.filter(part => {
+      const table = memory.prepared.get(tables[part]);
+      if (table !== undefined && table.part !== part) {
+        throw new ConnectorError('name_taken', 'It holds another part.');
+      }
+      return table === undefined;
+    });
   };
   return {
     parts: PARTS,
+    tables,
     async plan(parts) {
-      return await Promise.resolve(missing(parts).map(part => `make ${part}`));
+      return await Promise.resolve(
+        missing(parts).map(part => `make ${tables[part]}`),
+      );
     },
     async prepare(parts) {
       for (const part of missing(parts)) {
-        memory.prepared.add(part);
+        memory.prepared.set(tables[part], { part });
       }
       await Promise.resolve();
     },
     async live() {
       return await Promise.resolve(
         Object.fromEntries(
-          [...memory.live.entries()].map(([part, { year }]) => [part, year]),
+          PARTS.flatMap(part => {
+            const live = memory.live.get(tables[part]);
+            return live === undefined ? [] : [[part, live.year]];
+          }),
         ),
       );
     },
@@ -160,7 +197,9 @@ export function mockConnector(memory: Memory): Connector {
         throw new ConnectorError('busy', 'Another load is running.');
       }
       memory.running.add(connection);
-      return await Promise.resolve(beginLoad(memory, connection, dataset));
+      return await Promise.resolve(
+        beginLoad(memory, { connection, tables }, dataset),
+      );
     },
     async close() {
       memory.running.delete(connection);
@@ -173,8 +212,8 @@ export function mockConnector(memory: Memory): Connector {
 export function mockTarget(): TestTarget {
   let memory = emptyMemory();
   return {
-    async connect() {
-      return await Promise.resolve(mockConnector(memory));
+    async connect(destination) {
+      return await Promise.resolve(mockConnector(memory, destination));
     },
     async reset() {
       memory = emptyMemory();
@@ -185,5 +224,6 @@ export function mockTarget(): TestTarget {
       await Promise.resolve();
     },
     queries: queriesOf(() => memory),
+    queriesOf: tables => queriesOf(() => memory, tables),
   };
 }

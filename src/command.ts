@@ -3,35 +3,49 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import type { Connect, Connector } from './connector.ts';
+import { destinationSchema, refuseUnusedNames } from './destination.ts';
 import type { DataRelease } from './download.ts';
 import { connectorNameSchema } from './find-connector.ts';
 import { loadParts } from './load.ts';
 import { parseWith } from './parse.ts';
 import { type Part, PARTS } from './records.ts';
 
-export const HELP = `Loads US ZIP codes into your own database.
+export const HELP = `Zipcode Kit loads US ZIP codes into your own database.
 
 Usage:
-  zipcodekit load --to <connector> [--include <parts>] [--data-only]
-  zipcodekit plan --to <connector> [--include <parts>]
+  zipcodekit load --to <connector> [options]
+  zipcodekit plan --to <connector> [options]
 
 Commands:
-  load   Makes or updates the tables, downloads the data, and loads it. The data
-         that was there stays live until the new data is complete.
-  plan   Prints what load would run to make or update the tables. Changes nothing.
+  load   Zipcode Kit creates or updates the tables.
+         It downloads the files and loads the data.
+         Your app can read the old data until the new data is ready.
+  plan   Zipcode Kit shows what load would run to create or update the tables.
+         It leaves your database unchanged.
 
 Options:
-  --to <connector>    The database: postgres, mongodb, mysql or elasticsearch. Each is a
-                      package of its own, such as @zipcodekit/postgres.
-  --include <parts>   What to load, divided by commas: points, states, counties,
-                      boundaries. Without it: points,states,counties.
-  --data-only         Does not touch the tables. They must be there.
-  --help              Prints this text.
-  --version           Prints the version.
+  --to <connector>    Choose postgres, mongodb, mysql or elasticsearch.
+                      Install its connector, such as @zipcodekit/postgres.
+  --include <parts>   Separate the parts you want with commas.
+                      The default is points,states,counties.
+                      To load all four, use points,states,counties,boundaries.
+  --database <name>   Choose a database without changing ZIPCODEKIT_URL.
+                      PostgreSQL and MySQL need an existing database.
+                      MongoDB creates the database if needed.
+                      Elasticsearch has no databases.
+  --schema <name>     Choose a PostgreSQL schema for the tables.
+                      Zipcode Kit creates the schema if needed.
+  --tables <names>    Name tables, collections or index aliases with part=name.
+                      Use commas, as in points=zip_points,states=zip_states.
+                      Name only parts you're loading.
+  --data-only         Load data without changing the table structure.
+                      The load stops if tables are missing or need changes.
+  --help              Show this help.
+  --version           Show the version of Zipcode Kit.
 
 Environment:
-  ZIPCODEKIT_URL      The address of the database, with the user and the password.
-`;
+  ZIPCODEKIT_URL      Set this to your database address, including your
+                      username and password.`;
 
 /** Everything the command uses from outside. */
 export interface World {
@@ -64,6 +78,7 @@ const requestSchema = z.strictObject({
     .string('Name the connector with --to, for example --to postgres.')
     .pipe(connectorNameSchema),
   include: partsSchema,
+  destination: destinationSchema,
   dataOnly: z.boolean(),
   url: z
     .string('Set ZIPCODEKIT_URL to the address of the database.')
@@ -78,6 +93,9 @@ function parseLine(args: readonly string[]): ReturnType<
     options: {
       to: { type: 'string' };
       include: { type: 'string'; default: string };
+      database: { type: 'string' };
+      schema: { type: 'string' };
+      tables: { type: 'string' };
       'data-only': { type: 'boolean'; default: boolean };
       help: { type: 'boolean'; default: boolean };
       version: { type: 'boolean'; default: boolean };
@@ -91,6 +109,9 @@ function parseLine(args: readonly string[]): ReturnType<
     options: {
       to: { type: 'string' },
       include: { type: 'string', default: DEFAULT_PARTS },
+      database: { type: 'string' },
+      schema: { type: 'string' },
+      tables: { type: 'string' },
       'data-only': { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
       version: { type: 'boolean', default: false },
@@ -133,31 +154,48 @@ async function carryOut(
   print(`Done. The data of ${String(year)} is live.`);
 }
 
-/** Runs the command. Throws an error whose message is for the person who typed it. */
-export async function runCommand(world: World): Promise<void> {
-  const { args, env, version, find, print } = world;
-  const { values, positionals } = parseLine(args);
-  if (values.help || values.version) {
-    print(values.help ? HELP : version);
-    return;
-  }
+interface Line {
+  readonly values: Readonly<ReturnType<typeof parseLine>['values']>;
+  readonly positionals: readonly string[];
+}
+
+// What the line and the environment ask for, checked.
+function readRequest(
+  { values, positionals }: Line,
+  env: World['env'],
+): Request {
   const [command, ...extra] = positionals;
   if (extra.length > 0) {
     throw new Error(`Not understood: ${extra.join(' ')}. See --help.`);
   }
+  const { to, include, database, schema, tables } = values;
   const asked = parseWith(
     requestSchema,
     {
       command,
-      to: values.to,
-      include: values.include,
+      to,
+      include,
+      destination: { database, schema, tables },
       dataOnly: values['data-only'],
       url: env['ZIPCODEKIT_URL'],
     },
     'The command cannot run',
   );
+  refuseUnusedNames(asked.destination.tables, asked.include);
+  return asked;
+}
+
+/** Runs the command. Throws an error whose message is for the person who typed it. */
+export async function runCommand(world: World): Promise<void> {
+  const { args, env, version, find, print } = world;
+  const line = parseLine(args);
+  if (line.values.help || line.values.version) {
+    print(line.values.help ? HELP : version);
+    return;
+  }
+  const asked = readRequest(line, env);
   const connect = await find(asked.to);
-  const connector = await connect(asked.url);
+  const connector = await connect(asked.url, asked.destination);
   try {
     await carryOut(asked, connector, world);
   } finally {

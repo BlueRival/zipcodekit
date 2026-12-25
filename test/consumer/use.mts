@@ -36,9 +36,16 @@ const load: Load = {
   },
 };
 
-export const connect: Connect = async url =>
+export const connect: Connect = async (url, destination = {}) =>
   await Promise.resolve({
     parts: PARTS,
+    tables: {
+      points: 'points',
+      states: 'states',
+      counties: 'counties',
+      boundaries: 'boundaries',
+      ...destination.tables,
+    },
     plan: async parts => await Promise.resolve(parts.map(part => part)),
     prepare: async () => {
       await Promise.reject(new ConnectorError('denied', url));

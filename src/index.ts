@@ -6,7 +6,9 @@ export {
   ConnectorError,
   type ConnectorErrorCode,
   type Dataset,
+  type Destination,
   type Load,
+  type Tables,
 } from './connector.ts';
 export {
   type Batch,

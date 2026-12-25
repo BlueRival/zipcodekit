@@ -4,7 +4,7 @@
 //   for (const { name, run } of connectorTests(target)) it(name, run);
 
 import assert from 'node:assert/strict';
-import type { Connector, Dataset } from './connector.ts';
+import type { Connector, Dataset, Destination, Tables } from './connector.ts';
 import type { Batch, Part, PointRecord, Ring } from './records.ts';
 
 /** A place, in degrees. */
@@ -31,13 +31,23 @@ export interface Queries {
 /** A database that the tests may do anything to. */
 export interface TestTarget {
   /** A new connection. */
-  connect(): Promise<Connector>;
-  /** Empties the database. */
+  connect(destination?: Destination): Promise<Connector>;
+  /** Empties the database, the tables of OTHER_TABLES included. */
   reset(): Promise<void>;
   /** Marks the structure as made by a newer version of the connector. */
   markNewer(): Promise<void>;
   readonly queries: Queries;
+  /** The same questions, asked of tables with these names. */
+  queriesOf(tables: Tables): Queries;
 }
+
+/** The names that the tests choose for the tables of a second destination. */
+export const OTHER_TABLES = {
+  points: 'other_points',
+  states: 'other_states',
+  counties: 'other_counties',
+  boundaries: 'other_boundaries',
+} as const satisfies Tables;
 
 export interface ConnectorTest {
   readonly name: string;
@@ -151,8 +161,9 @@ const DENVER: Place = { lon: -104.98, lat: 39.98 };
 async function using(
   target: TestTarget,
   work: (connector: Connector) => Promise<void>,
+  destination?: Destination,
 ): Promise<void> {
-  const connector = await target.connect();
+  const connector = await target.connect(destination);
   try {
     await work(connector);
   } finally {
@@ -202,6 +213,8 @@ const nextPoints = (count: number): readonly PointRecord[] =>
   );
 
 const pointsOnly: Dataset = { year: NEXT_YEAR, parts: ['points'] };
+
+const OTHER: Destination = { tables: OTHER_TABLES };
 
 const hasCode =
   (code: string) =>
@@ -351,6 +364,62 @@ const tests: Readonly<Record<string, Test>> = {
       await assert.rejects(connector.begin(ALL), refused);
     });
     await checkFirst(target.queries);
+  },
+
+  'a load goes into the tables that a person names': async target => {
+    await using(
+      target,
+      async connector => {
+        await loadFirst(connector);
+        assert.deepEqual(await connector.plan(ALL.parts), []);
+        for (const [part, name] of Object.entries(OTHER_TABLES)) {
+          assert.ok(
+            Object.entries(connector.tables).some(
+              ([key, shown]) => key === part && shown.endsWith(name),
+            ),
+          );
+        }
+      },
+      OTHER,
+    );
+    await checkFirst(target.queriesOf(OTHER_TABLES));
+  },
+
+  'two destinations leave each other alone': async target => {
+    const records = nextPoints(2);
+    const loadNext = async (connector: Connector): Promise<void> => {
+      const load = await write(connector, pointsOnly, [
+        { part: 'points', records },
+      ]);
+      await load.commit();
+    };
+    const other = target.queriesOf(OTHER_TABLES);
+    await using(target, loadFirst, OTHER);
+    await using(target, async connector => {
+      assert.deepEqual(await connector.live(), {});
+      await loadFirst(connector);
+      await loadNext(connector);
+    });
+    await checkFirst(other);
+    await using(target, loadFirst);
+    await using(target, loadNext, OTHER);
+    await checkFirst(target.queries);
+    assert.deepEqual(await other.zip('10000'), { lon: -80, lat: 35 });
+  },
+
+  'a table is not taken for another part': async target => {
+    await using(target, loadFirst, OTHER);
+    await using(
+      target,
+      async connector => {
+        await assert.rejects(
+          connector.prepare(['states']),
+          hasCode('name_taken'),
+        );
+      },
+      { tables: { states: OTHER_TABLES.points } },
+    );
+    await checkFirst(target.queriesOf(OTHER_TABLES));
   },
 };
 

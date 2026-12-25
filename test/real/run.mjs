@@ -36,9 +36,16 @@ writeFileSync(
 writeFileSync(
   join(connector, 'index.js'),
   `console.error('the connector is loaded');
-export const connect = async () => ({
+export const connect = async (url, { schema, tables }) => ({
   parts: ['points'],
-  plan: async parts => parts.map(part => 'make ' + part),
+  tables: {
+    points: 'points',
+    states: 'states',
+    counties: 'counties',
+    boundaries: 'boundaries',
+    ...tables,
+  },
+  plan: async parts => parts.map(part => 'make ' + part + ' in ' + schema),
   close: async () => {},
 });`,
 );
@@ -48,8 +55,9 @@ assert.match(help.out, /zipcodekit load --to/u);
 assert.deepEqual([help.status, help.error], [0, '']);
 console.log('--help loads no connector');
 
-const plan = run(['plan', '--to', 'mock', '--include', 'points']);
-assert.deepEqual([plan.status, plan.out], [0, 'make points\n']);
+const asked = ['--to', 'mock', '--include', 'points', '--schema', 'geo'];
+const plan = run(['plan', ...asked]);
+assert.deepEqual([plan.status, plan.out], [0, 'make points in geo\n']);
 console.log('plan uses the connector that is installed next to it');
 
 const missing = run(['load', '--to', 'postgres']);

@@ -67,15 +67,16 @@ async function writeParts(
   load: Load,
   paths: ReadonlyMap<Part, string>,
   {
+    connector: { tables },
     manifest,
     report,
-  }: Pick<LoadOptions, 'report'> & {
+  }: Pick<LoadOptions, 'connector' | 'report'> & {
     readonly manifest: Manifest;
   },
 ): Promise<void> {
   for (const [part, path] of paths) {
     const { records } = manifest.files[part];
-    report(`Loading ${part}, ${String(records)} records`);
+    report(`Loading ${part} into ${tables[part]}, ${String(records)} records`);
     const written = await writePart(load, part, path);
     if (written !== records) {
       throw new Error(
@@ -93,7 +94,7 @@ export async function loadParts(options: LoadOptions): Promise<number> {
   const paths = await getFiles(options, manifest);
   const load = await connector.begin({ year: manifest.year, parts });
   try {
-    await writeParts(load, paths, { manifest, report });
+    await writeParts(load, paths, { connector, manifest, report });
     await load.commit();
   } catch (caught) {
     // The first failure is the one to report. When the undo fails too, the next load clears up.

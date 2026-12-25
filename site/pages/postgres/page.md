@@ -16,13 +16,26 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres
 ```
 
-Zipcode Kit puts its tables in the `zipcodekit` schema. By default, you get the coordinates for each ZIP code in `points`. The `states` and `counties` tables list every state and county each ZIP code covers.
+By default, Zipcode Kit puts its tables in the `zipcodekit` schema. The `points` table has the coordinates for each ZIP code. The `states` and `counties` tables list every state and county each ZIP code covers.
 
 During an update, your app reads the old rows until the new data is ready. PostgreSQL then updates the rows in one transaction. The tables stay in place, so your views and foreign keys keep working.
 
+## Choose the database, schema and table names
+
+Use `--database` to choose an existing database such as `maps` without changing `ZIPCODEKIT_URL`. Use `--schema` to choose the schema. Zipcode Kit creates the schema if needed.
+
+In the `geo` schema, Zipcode Kit calls the points table `geo.zipcodekit_points` by default. Use `--tables` to give the table a shorter name.
+
+```shell Load ZIP code coordinates into geo.zip_points
+npx zipcodekit load --to postgres --database maps --schema geo \
+  --tables points=zip_points,states=zip_states
+```
+
+The states go into `geo.zip_states`. The counties keep their default name, `geo.zipcodekit_counties`. Use the same options with `plan` to preview the changes. Use them again with `load` to update the same tables.
+
 ## Find ZIP codes within 5 kilometers
 
-Run this example with the same `ZIPCODEKIT_URL` you used for the load. The connector includes the `pg` driver.
+The example uses the default table names and the `pg` driver that comes with the connector. If you loaded the data into `maps`, set `ZIPCODEKIT_URL` to the address of `maps` and replace `zipcodekit.points` with `geo.zip_points`.
 
 PostGIS uses `ST_DWithin` to find ZIP code points within 5,000 meters of your coordinates. The `<->` operator lets you sort the results by distance so the closest ZIP code comes first.
 
@@ -53,6 +66,6 @@ try {
 
 The nearest point can belong to a neighboring ZIP code. To find the area that contains your coordinates, use the US Census Bureau's estimates of ZIP code boundaries.
 
-Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file and loads the shapes into `zipcodekit.boundaries`.
+Add `--include points,states,counties,boundaries` to your load command. Zipcode Kit downloads the 326 MB boundary file. The default table is `zipcodekit.boundaries`. With `--schema geo`, the shapes go into `geo.zipcodekit_boundaries`.
 
 Use `ST_Covers` to find the area that contains your point. The [PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has the full query and the columns in each table.
