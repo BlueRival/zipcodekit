@@ -1,5 +1,9 @@
 # Change log
 
+## 0.2.3 - 2026-12-25
+
+- Internal: The web page shows the name Zipcode Kit as its main title.
+
 ## 0.2.2 - 2026-12-25
 
 - Internal: The overview of the web page has one paragraph per point.
