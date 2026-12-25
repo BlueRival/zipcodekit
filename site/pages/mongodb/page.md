@@ -6,7 +6,7 @@ Your app keeps reading the old data until the new data is ready. Then MongoDB sw
 
 ## Load ZIP codes into MongoDB
 
-You need MongoDB and Node.js 26 or newer. Install Zipcode Kit and its MongoDB connector together. The connector comes with the `mongodb` driver.
+You need MongoDB and Node.js 22 or newer. On Node.js 22, use 22.24 or newer, because the MongoDB driver needs it. Install Zipcode Kit and its MongoDB connector together. The connector comes with the `mongodb` driver.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/mongodb

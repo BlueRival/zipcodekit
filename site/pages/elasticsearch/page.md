@@ -8,7 +8,7 @@ Your app searches aliases that start with `zipcodekit-`. While Zipcode Kit loads
 
 ## Load ZIP codes into Elasticsearch
 
-You need Elasticsearch 9 and Node.js 26 or newer. OpenSearch doesn't work with Zipcode Kit.
+You need Elasticsearch 9 and Node.js 22 or newer. OpenSearch doesn't work with Zipcode Kit.
 
 Install Zipcode Kit and the Elasticsearch connector together. Replace the address, user name and password with your own.
 

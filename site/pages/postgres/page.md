@@ -6,7 +6,7 @@ The next time you load the data, your app keeps reading the old data until the n
 
 ## How to load ZIP codes into PostgreSQL
 
-You need Node.js 26 or newer and PostgreSQL with PostGIS. Replace the database address in the example with your own.
+You need Node.js 22 or newer and PostgreSQL with PostGIS. Replace the database address in the example with your own.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/postgres
