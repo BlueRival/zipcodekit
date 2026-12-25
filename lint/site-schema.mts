@@ -61,6 +61,7 @@ const furtherPackage = z.strictObject({
 const projectFields = {
   schema: z.literal(2),
   name: z.string().regex(/^[A-Za-z][A-Za-z0-9-]*$/u),
+  menu_name: line.optional(),
   released: z.boolean(),
   early_access: z.boolean().optional(),
   categories: z

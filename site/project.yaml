@@ -1,5 +1,6 @@
 schema: 2
 name: zipcodekit
+menu_name: Zipcode Kit
 type: npm-package
 released: true
 categories: [location, databases, command-line]
