@@ -1,12 +1,14 @@
-## Load US ZIP codes into PostgreSQL and find the ones near a point
+## Find Nearby ZIP Codes in PostgreSQL
 
-You'll need Node.js 22 or newer and PostgreSQL with PostGIS.
+You'll load one point per ZIP code and use PostGIS to find ZIP codes within 50 kilometers of a location. You'll need PostgreSQL with PostGIS and Node.js 22 or newer.
 
-### Check the changes to your database
+### Install Zipcode Kit and preview the table changes
 
-Use your own database address in `ZIPCODEKIT_URL`. The `plan` command prints what Zipcode Kit would run to make or update the tables. It changes nothing. We'll use `pg` for the JavaScript query.
+Install `zipcodekit` and the PostgreSQL connector. The JavaScript example uses `pg` to connect to your database.
 
-```shell Example of plan
+Set `ZIPCODEKIT_URL` to your PostgreSQL address. The `plan` command shows what Zipcode Kit would do for a default load. It leaves your database unchanged.
+
+```shell Preview the PostgreSQL changes
 npm install zipcodekit @zipcodekit/postgres
 npm install pg
 
@@ -14,19 +16,21 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit plan --to postgres
 ```
 
-### Load the ZIP code locations
+### Load just the points
 
-A search by distance only needs the location of each ZIP code. With `--include` you can load just the points and leave the states, counties and boundaries out.
+The default load includes states and counties. For a distance search, PostGIS only needs the coordinates. Use `--include points` to load just the 33,791 ZIP code locations into `zipcodekit.points`.
 
-```shell Example of load
+```shell Load the points into PostgreSQL
 npx zipcodekit load --to postgres --include points
 ```
 
-### Find ZIP codes within 50 kilometers of a point
+### Search within 50 kilometers
 
-PostGIS measures the distance to each ZIP code's point. Give the query the longitude first, then the latitude, then the distance in meters. You'll get the nearest ZIP codes first.
+Run the JavaScript example in the shell where you set `ZIPCODEKIT_URL`. To search around your own location, change `longitude` and `latitude`. The radius is in meters, so 50,000 gives you 50 kilometers.
 
-```javascript Example of a search by distance
+PostGIS measures the distance from your location to each ZIP code's point. The query returns the ZIP codes in order of distance, nearest first.
+
+```javascript Find nearby ZIP codes with PostGIS
 import { Client } from 'pg';
 
 const longitude = -104.98;

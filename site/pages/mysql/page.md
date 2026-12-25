@@ -1,14 +1,14 @@
-## US ZIP codes in your MySQL database
+## Look up the counties for a ZIP code
 
-With Zipcode Kit, your app can look up the longitude and latitude of a ZIP code, find every state and county it covers and search for ZIP codes near a point.
+If you want to fill in the county on a delivery form, look up the customer's ZIP code in `zipcodekit_counties`. You may get more than one row. Of the 33,791 ZIP codes in the Census Bureau's 2026 data, 10,186 cross county lines.
 
-When you load new data, your app keeps reading the old data until the new data is complete. Then MySQL switches all the parts in one transaction. Your views and foreign keys keep working.
+Zipcode Kit gives you a row for each county so you can let the customer choose. The state and county records come from 2020.
 
-## Load ZIP codes into MySQL
+## Install Zipcode Kit and load the tables
 
-You need MySQL 8.0.26 or newer and Node.js 22 or newer. MariaDB doesn't work with Zipcode Kit.
+You'll need MySQL 8.0.26 or later and Node.js 22 or later. Zipcode Kit doesn't support MariaDB.
 
-Install Zipcode Kit and its MySQL connector together. Use your database address for `ZIPCODEKIT_URL`. Keep `?ssl={}` at the end so the driver encrypts the connection and checks the server's certificate.
+Install `zipcodekit` and `@zipcodekit/mysql`. Set `ZIPCODEKIT_URL` to your MySQL address. Keep `?ssl={}` at the end of the address so the driver encrypts the connection and checks the server's certificate.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/mysql
@@ -16,11 +16,15 @@ export ZIPCODEKIT_URL='mysql://user:password@localhost:3306/mydatabase?ssl={}'
 npx zipcodekit load --to mysql
 ```
 
-By default, Zipcode Kit loads points, states and counties. The tables in your database all start with `zipcodekit_`.
+By default, Zipcode Kit loads the coordinates into `zipcodekit_points`. The other two tables, `zipcodekit_states` and `zipcodekit_counties`, match each ZIP code to its states and counties.
 
-## Find ZIP codes within 5,000 meters of a point
+When you run the command again, your app can read the old rows until the new data is ready. MySQL updates all the tables in one transaction. Your views and foreign keys keep working.
 
-The MySQL connector comes with the `mysql2` driver. This program uses the same database address you set for the load. It prints the ZIP codes whose points are within 5,000 meters of longitude -104.98 and latitude 39.74, nearest first.
+## Find ZIP codes within 5 kilometers
+
+The connector includes the `mysql2` driver. Run the example with the same `ZIPCODEKIT_URL` you used to load the tables.
+
+The first condition lets MySQL use the index on `point` to narrow the search. Then `ST_Distance_Sphere` measures the distance to each remaining point. The query lists ZIP codes within 5,000 meters of your coordinates, nearest first.
 
 ```javascript Example of a search near a point
 import mysql from 'mysql2/promise';
@@ -48,10 +52,10 @@ try {
 }
 ```
 
-## Find the ZIP code that contains a point
+## Which ZIP code contains a point?
 
-You only need the points to find ZIP codes nearby. To find which ZIP code contains the point, you need the shape of each ZIP code area.
+The nearest point can belong to a neighboring ZIP code. To check which area contains your customer's location, use the US Census Bureau's estimates of ZIP code boundaries.
 
-Add `--include points,states,counties,boundaries` to the load command. The boundaries are a 326 MB download.
+Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file and loads the shapes into `zipcodekit_boundaries`.
 
-[The other three queries and every field in the MySQL tables](https://github.com/BlueRival/zipcodekit-mysql-connector/blob/main/README.md)
+Use `ST_Intersects` to find the shape that contains your point. The [MySQL connector README](https://github.com/BlueRival/zipcodekit-mysql-connector/blob/main/README.md) has the full query and the columns in each table.

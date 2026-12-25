@@ -2,7 +2,7 @@ schema: 2
 type: content
 label: PostgreSQL
 title: The PostgreSQL connector for zipcodekit - BlueRival
-description: Zipcode Kit loads US ZIP codes into PostgreSQL and keeps the old data live until the new data is ready.
+description: Load 33,791 US ZIP codes into PostgreSQL with Zipcode Kit. Use PostGIS to find nearby ZIP codes or the ZIP code area that contains a point.
 hero:
-  title: The PostgreSQL connector for zipcodekit
-  lead: Zipcode Kit loads US ZIP codes into PostgreSQL and keeps the old data live until the new data is ready.
+  title: Load US ZIP Codes into PostgreSQL
+  lead: Zipcode Kit loads 33,791 US ZIP codes into your PostgreSQL database with one command. Your app can then look up a county with SQL or find nearby ZIP codes with PostGIS.

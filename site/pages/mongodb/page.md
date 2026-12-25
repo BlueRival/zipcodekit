@@ -1,12 +1,14 @@
-## US ZIP codes in MongoDB
+## Look up a ZIP code in MongoDB
 
-You can look up a ZIP code, list every ZIP code in a state or find the ZIP codes nearest a point. Zipcode Kit puts the location of each ZIP code and the states and counties it covers in your own MongoDB database.
+If someone enters a ZIP code in your store finder, you can look up the longitude and latitude in `zipcodekit_points`. Use those coordinates as the starting point for your search.
 
-Your app keeps reading the old data until the new data is ready. Then MongoDB switches to the new collections one at a time.
+Zipcode Kit puts one document per ZIP code in `zipcodekit_points`. You'll find the states and counties for the same ZIP code in `zipcodekit_states` and `zipcodekit_counties`.
 
-## Load ZIP codes into MongoDB
+## Install Zipcode Kit and load the collections
 
-You need MongoDB and Node.js 22 or newer. On Node.js 22, use 22.24 or newer, because the MongoDB driver needs it. Install Zipcode Kit and its MongoDB connector together. The connector comes with the `mongodb` driver.
+You'll need Node.js 22 or newer. If you're on Node.js 22, the MongoDB driver requires 22.24 or later.
+
+Install `zipcodekit` and `@zipcodekit/mongodb`. Set `ZIPCODEKIT_URL` to your MongoDB address, including the database name. If you leave out the name, Zipcode Kit uses a database called `zipcodekit`.
 
 ```shell Example of a load
 npm install zipcodekit @zipcodekit/mongodb
@@ -14,11 +16,15 @@ export ZIPCODEKIT_URL='mongodb://user:password@localhost:27017/mydatabase'
 npx zipcodekit load --to mongodb
 ```
 
-Use your own MongoDB address in place of the example. The collections in `mydatabase` all start with `zipcodekit_`.
+By default, `npx zipcodekit load --to mongodb` loads points, states and counties. In this example, MongoDB stores the three collections in `mydatabase`.
 
-## Find ZIP codes near a point
+Your app reads the old data until the new collections are ready. MongoDB replaces one collection at a time, so a query can see new points and old counties. A reload removes any indexes you added yourself.
 
-This program prints the ZIP codes whose points are within 5,000 meters of longitude -104.98 and latitude 39.74, nearest first. Run the program in the same shell where you set `ZIPCODEKIT_URL`.
+## Find ZIP codes within 5 kilometers
+
+The connector includes the `mongodb` driver. Run this example in the shell where you set `ZIPCODEKIT_URL`.
+
+Give `$nearSphere` the longitude first and the latitude second. Here, `$maxDistance` limits the search to 5,000 meters. MongoDB returns the ZIP codes in order of distance, nearest first.
 
 ```javascript Example of a search near a point
 import { MongoClient } from 'mongodb';
@@ -46,10 +52,10 @@ try {
 }
 ```
 
-## Find the ZIP code that contains a point
+## Which ZIP code contains a point?
 
-The nearest ZIP code point and the ZIP code area that contains your point can give you different answers. To find which area contains your point, you need the boundaries.
+The first result from `$nearSphere` can be a neighboring ZIP code. To check which area contains your location, use the US Census Bureau's estimates of ZIP code boundaries.
 
-Add `--include points,states,counties,boundaries` to the load command. The boundaries are a 326 MB download. The other three queries work without them.
+Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file and stores the shapes in `zipcodekit_boundaries`.
 
-[All four MongoDB queries and every field in each collection](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md)
+Use `$geoIntersects` to find the shape that contains your point. The [MongoDB connector README](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md) has the full query and the fields in each collection.
