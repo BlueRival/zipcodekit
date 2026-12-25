@@ -14,9 +14,17 @@ For example, if you use PostgreSQL, run `npm install zipcodekit @zipcodekit/post
 
 ### Load the data with one command
 
-Set the environment variable `ZIPCODEKIT_URL` to your database address so your password stays out of the command. Use `--to` to name the database, as in `npx zipcodekit load --to postgres`.
+Set the environment variable `ZIPCODEKIT_URL` to your database address so your password stays out of the command. Use `--to` to choose the connector, as in `npx zipcodekit load --to postgres`.
 
 Zipcode Kit creates the tables and indexes. Then it downloads the files from the project's GitHub release. Before loading each file, Zipcode Kit verifies the file's checksum.
+
+### Choose where the data goes
+
+In PostgreSQL, MySQL and MongoDB, you can choose a database with `--database` without changing `ZIPCODEKIT_URL`. In PostgreSQL, you can also choose the schema with `--schema`.
+
+Use `--tables` to name your tables in PostgreSQL and MySQL, collections in MongoDB or index aliases in Elasticsearch. For example, `--tables points=zip_points` tells MySQL to put the coordinates in `zip_points`.
+
+To see what Zipcode Kit would change, run `plan` with the same options you chose for `load`. For example, `npx zipcodekit plan --to postgres --schema geo` shows the changes to the `geo` schema. The command leaves your database unchanged.
 
 ### Choose which data to load
 
@@ -29,12 +37,6 @@ The US Census Bureau's 2026 data covers 33,791 ZIP codes. The state and county r
 Your app reads the old data until Zipcode Kit finishes loading the new data. PostgreSQL, MySQL and Elasticsearch switch all the parts at once. MongoDB switches one collection at a time.
 
 If you stop a load halfway through, your app still has the old data. Run the same command again to finish the update.
-
-### Preview changes to your database
-
-To see what Zipcode Kit would change in PostgreSQL, run `npx zipcodekit plan --to postgres`. The `plan` command prints the statements needed to create or update the tables. It leaves your database unchanged.
-
-You can use the same `--to` and `--include` options with `plan` and `load`.
 
 ### Find nearby ZIP codes or the one you're in
 

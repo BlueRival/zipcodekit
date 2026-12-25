@@ -18,9 +18,22 @@ export ZIPCODEKIT_URL='https://user:password@localhost:9200'
 npx zipcodekit load --to elasticsearch
 ```
 
+## Choose the index aliases your app searches
+
+With `--tables`, you can choose an alias for each Elasticsearch index. For example, you can search for ZIP code coordinates through `zip-points` and look up states through `zip-states`.
+
+```shell Load ZIP codes with your own index aliases
+npx zipcodekit load --to elasticsearch \
+  --tables points=zip-points,states=zip-states
+```
+
+The counties keep their default alias, `zipcodekit-counties`. Start each alias with a lowercase letter. You can use lowercase letters, digits, underscores and hyphens.
+
+Use the same options with `plan` to preview the changes. Use the same aliases each time you run `load`. If you choose new aliases, the old ones still point to the old data.
+
 ## Find ZIP codes within 5 kilometers
 
-The connector includes the `@elastic/elasticsearch` client. Run the example in the shell where you set `ZIPCODEKIT_URL`.
+The connector includes the `@elastic/elasticsearch` client. Run the example in the shell where you set `ZIPCODEKIT_URL`. If you named the alias `zip-points`, replace `zipcodekit-points` with `zip-points` in the search.
 
 The `geo_distance` query finds ZIP code points within 5,000 meters of the coordinates you supply. Sorting by `_geo_distance` puts the closest ZIP codes first.
 
@@ -50,6 +63,6 @@ try {
 
 The nearest point can belong to a neighboring ZIP code. To find the area that contains your coordinates, use the US Census Bureau's estimates of ZIP code boundaries.
 
-Run the load command with `--include points,states,counties,boundaries`. Zipcode Kit downloads the 326 MB boundary file. Your app can then search the shapes through the `zipcodekit-boundaries` alias.
+Add `--include points,states,counties,boundaries` to your load command. Zipcode Kit downloads the 326 MB boundary file. The default alias for the shapes is `zipcodekit-boundaries`.
 
 Use a `geo_shape` query with the `intersects` relation. The [Elasticsearch connector README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has the full query and the fields in each index.

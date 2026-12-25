@@ -309,21 +309,22 @@ describe('the command line', () => {
 // connector in place of the real one.
 const documented = (file: string): readonly string[] =>
   [
-    ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').matchAll(
-      /^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu,
-    ),
+    // A command over more than one line is one command.
+    ...readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+      .replaceAll(/ \\\n */gu, ' ')
+      .matchAll(/^[^#`\n]*\bzipcodekit (?<line>(?:load|plan) .*)$/gmu),
   ].map(({ groups }) =>
     (groups?.['line'] ?? '').replace(/--to [a-z]+/u, '--to mock'),
   );
 
 describe('the documentation', () => {
   it.each([
-    ['README.md', 5],
+    ['README.md', 6],
     ['site/pages/overview/examples/loading.md', 2],
-    ['site/pages/postgres/page.md', 1],
-    ['site/pages/mongodb/page.md', 1],
-    ['site/pages/mysql/page.md', 1],
-    ['site/pages/elasticsearch/page.md', 1],
+    ['site/pages/postgres/page.md', 2],
+    ['site/pages/mongodb/page.md', 2],
+    ['site/pages/mysql/page.md', 2],
+    ['site/pages/elasticsearch/page.md', 2],
   ])('shows only lines that work, in %s', async (file, count) => {
     const lines = documented(file);
     assert.equal(lines.length, count);

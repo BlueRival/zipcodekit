@@ -10,34 +10,42 @@ import { loadParts } from './load.ts';
 import { parseWith } from './parse.ts';
 import { type Part, PARTS } from './records.ts';
 
-export const HELP = `Loads US ZIP codes into your own database.
+export const HELP = `Zipcode Kit loads US ZIP codes into your own database.
 
 Usage:
   zipcodekit load --to <connector> [options]
   zipcodekit plan --to <connector> [options]
 
 Commands:
-  load   Makes or updates the tables, downloads the data, and loads it. The data
-         that was there stays live until the new data is complete.
-  plan   Prints what load would run to make or update the tables. Changes nothing.
+  load   Zipcode Kit creates or updates the tables.
+         It downloads the files and loads the data.
+         Your app can read the old data until the new data is ready.
+  plan   Zipcode Kit shows what load would run to create or update the tables.
+         It leaves your database unchanged.
 
 Options:
-  --to <connector>    The database: postgres, mongodb, mysql or elasticsearch. Each is a
-                      package of its own, such as @zipcodekit/postgres.
-  --include <parts>   What to load, divided by commas: points, states, counties,
-                      boundaries. Without it: points,states,counties.
-  --database <name>   The database, when it is not the one in the address. For postgres,
-                      mysql and mongodb.
-  --schema <name>     The schema that holds the tables. For postgres.
-  --tables <names>    Your own names for the tables, the collections or the indexes, divided
-                      by commas: points=zip_points,states=zip_states.
-  --data-only         Does not touch the tables. They must be there.
-  --help              Prints this text.
-  --version           Prints the version.
+  --to <connector>    Choose postgres, mongodb, mysql or elasticsearch.
+                      Install its connector, such as @zipcodekit/postgres.
+  --include <parts>   Separate the parts you want with commas.
+                      The default is points,states,counties.
+                      To load all four, use points,states,counties,boundaries.
+  --database <name>   Choose a database without changing ZIPCODEKIT_URL.
+                      PostgreSQL and MySQL need an existing database.
+                      MongoDB creates the database if needed.
+                      Elasticsearch has no databases.
+  --schema <name>     Choose a PostgreSQL schema for the tables.
+                      Zipcode Kit creates the schema if needed.
+  --tables <names>    Name tables, collections or index aliases with part=name.
+                      Use commas, as in points=zip_points,states=zip_states.
+                      Name only parts you're loading.
+  --data-only         Load data without changing the table structure.
+                      The load stops if tables are missing or need changes.
+  --help              Show this help.
+  --version           Show the version of Zipcode Kit.
 
 Environment:
-  ZIPCODEKIT_URL      The address of the database, with the user and the password.
-`;
+  ZIPCODEKIT_URL      Set this to your database address, including your
+                      username and password.`;
 
 /** Everything the command uses from outside. */
 export interface World {

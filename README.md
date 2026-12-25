@@ -43,8 +43,8 @@ Zipcode Kit loads only the connector you ask for.
 
 MariaDB and OpenSearch don't work with Zipcode Kit.
 
-The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.1.x`
-connector with `zipcodekit` `0.1.x`.
+The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.2.x`
+connector with `zipcodekit` `0.2.x`.
 
 ## Quick start
 
@@ -74,7 +74,7 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 You can also run Zipcode Kit without installing either package in your project.
 
 ```sh
-npx --package zipcodekit@0.1 --package @zipcodekit/postgres@0.1 zipcodekit load --to postgres
+npx --package zipcodekit@0.2 --package @zipcodekit/postgres@0.2 zipcodekit load --to postgres
 ```
 
 ### load
@@ -86,7 +86,12 @@ npx zipcodekit load --to postgres --include points,states,counties,boundaries
 Use `--to` to name the connector and `--include` to choose the parts you want, separated by commas.
 If you leave out `--include`, you get points, states and counties.
 
-In PostgreSQL, Zipcode Kit keeps its tables in its own schema called `zipcodekit`. The names of its MySQL tables, MongoDB collections and Elasticsearch indexes all start with `zipcodekit`. It doesn't touch anything else in your database.
+By default, Zipcode Kit puts its PostgreSQL tables in the `zipcodekit` schema. The table for coordinates
+is `zipcodekit.points`. In MySQL and MongoDB, the default name for the table or collection is
+`zipcodekit_points`. In Elasticsearch, the default index alias is `zipcodekit-points`.
+
+The other parts follow the same naming pattern. When you upgrade to 0.2, Zipcode Kit still finds the
+data you loaded with the previous version.
 
 Your app keeps reading the old data until the new data is complete. If you stop a load halfway through, the live
 data stays as it was. You can run the same load again and get the same data.
@@ -97,14 +102,64 @@ collection at a time, so a query can see new data in one collection and old data
 Zipcode Kit refuses a second load while one is running. If a file's checksum doesn't match, Zipcode Kit stops
 before loading the file.
 
+### Choose where the data goes
+
+You can choose where to load the data without changing `ZIPCODEKIT_URL`. Both `load` and `plan` accept these options.
+
+| Option              | What it sets                                               | Databases                                 |
+| ------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `--database <name>` | The database to use instead of the one in `ZIPCODEKIT_URL` | PostgreSQL, MySQL, MongoDB                |
+| `--schema <name>`   | The schema that holds the tables                           | PostgreSQL                                |
+| `--tables <names>`  | The table, collection or index alias for each part         | PostgreSQL, MySQL, MongoDB, Elasticsearch |
+
+In PostgreSQL and MySQL, the database must already exist. MongoDB creates the database if needed.
+If you don't name a database in either the address or `--database`, MongoDB uses `zipcodekit`.
+
+Suppose you already have a PostgreSQL database called `maps`. You want the ZIP code coordinates in
+`geo.zip_points` and the states in `geo.zip_states`.
+
+```sh
+npx zipcodekit load --to postgres --database maps --schema geo \
+  --tables points=zip_points,states=zip_states
+```
+
+Zipcode Kit creates the `geo` schema if it doesn't exist. With `--schema geo` alone, the points table
+would be `geo.zipcodekit_points`. The `zipcodekit_` prefix avoids a conflict with an existing `geo.points` table.
+
+With `--tables`, you choose the names. Write each pair as `part=name` and separate the pairs with commas.
+Each part you leave out keeps its default name. In this example, the counties go into `geo.zipcodekit_counties`.
+
+As Zipcode Kit loads each part, it prints where the data goes. For example, you'll see
+`Loading points into geo.zip_points, 33791 records`.
+
+If `--tables` names a part that `--include` leaves out, the command stops before it changes anything.
+
+Names can contain letters, digits, underscores and hyphens. Start each name with a letter or an underscore.
+Elasticsearch aliases must start with a letter. All letters in an alias must be lowercase.
+Names you give with `--tables` can be up to 48 characters long. They can't start with `zipcodekit`.
+
+Elasticsearch has no databases, so it doesn't accept `--database`. Only PostgreSQL accepts `--schema`.
+If the connector refuses an option, the command stops before it changes anything.
+
+If a table already has the name you chose, Zipcode Kit checks whether it created that table for the same part.
+If it didn't, the command stops and leaves the table alone.
+
+Use the same options each time you update the data. If you choose new table names, Zipcode Kit creates new
+tables and leaves the old ones alone. You can keep two sets of tables in one database this way.
+
+Even when you choose your own names, you'll see names that start with `zipcodekit` alongside your data.
+Zipcode Kit keeps a record of what it loaded. It removes the temporary tables it fills during a load.
+In Elasticsearch, the `zipcodekit-lock` index prevents two loads from running at once.
+
 ### plan
 
 ```sh
 npx zipcodekit plan --to postgres
 ```
 
-The `plan` command prints what `load` would run to make or update the tables. You can use the same `--include`
-option with both commands. If the tables are ready, `plan` prints `Nothing to do.`
+The `plan` command takes the same options as `load` for choosing the parts and where they go.
+It prints what `load` would run to make or update the tables. If the tables are ready, `plan` prints
+`Nothing to do.`
 
 If the database owner makes the changes, you can then load the data without changing the structure.
 
@@ -160,8 +215,12 @@ Our public [GitHub workflow](https://github.com/BlueRival/zipcodekit/actions/wor
 
 If you use another database, you can write a connector that implements the `Connector` interface.
 
-The `zipcodekit` package exports the types `Connect`, `Connector`, `Load`, `Dataset`, `Batch`, `Part` and the
-record types. It also exports the constant `PARTS` and the class `ConnectorError`.
+Zipcode Kit passes the database address and a `Destination` to `connect`. The `Destination` tells your
+connector where to put the data. If your database doesn't support a requested option, your connector must
+refuse it with `not_supported` before making any changes.
+
+The `zipcodekit` package exports the types `Connect`, `Connector`, `Destination`, `Tables`, `Load`, `Dataset`,
+`Batch`, `Part` and the record types. It also exports the constant `PARTS` and the class `ConnectorError`.
 
 The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your connector must pass.
 
