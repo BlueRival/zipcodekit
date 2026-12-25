@@ -1,5 +1,9 @@
 # Change log
 
+## 0.2.1 - 2026-12-25
+
+- Internal: CI tests the oldest and the latest release of each supported Node.js line.
+
 ## 0.2.0 - 2026-12-25
 
 - Added: `--database`, `--schema` and `--tables` choose the database, the schema and the names of the tables, collections or index aliases.
