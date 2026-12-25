@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.13 - 2026-12-25
+
+- Internal: The project's web pages explain how the tool works, in plain words.
+
 ## 0.1.12 - 2026-12-25
 
 - Fixed: the package installs and runs on Node.js 22 and 24, not only on 26.
