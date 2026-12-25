@@ -1,5 +1,9 @@
 # Change log
 
+## 0.2.4 - 2026-12-25
+
+- Added: The test kit checks that a reader never sees a mix of old and new data, and that a reload updates each ZIP code.
+
 ## 0.2.3 - 2026-12-25
 
 - Internal: The web page shows the name Zipcode Kit as its main title.

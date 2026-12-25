@@ -4,6 +4,7 @@
 //   for (const { name, run } of connectorTests(target)) it(name, run);
 
 import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
 import type { Connector, Dataset, Destination, Tables } from './connector.ts';
 import type { Batch, Part, PointRecord, Ring } from './records.ts';
 
@@ -212,7 +213,48 @@ const nextPoints = (count: number): readonly PointRecord[] =>
     point(String(10_000 + index), -80 + index / count, 35),
   );
 
+// Many ZIPs at one place. Two crowds have no ZIP in common.
+const CROWD: Place = { lon: -90, lat: 35 };
+const crowd = (digit: string): readonly PointRecord[] =>
+  Array.from({ length: 200 }, (_, index) =>
+    point(`${digit}${String(1000 + index)}`, CROWD.lon, CROWD.lat),
+  );
+
 const pointsOnly: Dataset = { year: NEXT_YEAR, parts: ['points'] };
+
+async function loadPoints(
+  connector: Connector,
+  records: readonly PointRecord[],
+): Promise<void> {
+  const load = await write(connector, pointsOnly, [
+    { part: 'points', records },
+  ]);
+  await load.commit();
+}
+
+const inOrder = (zips: readonly string[]): string =>
+  zips.toSorted((one, other) => one.localeCompare(other)).join(' ');
+
+// Reads again and again, from before the work starts until it has ended.
+async function readDuring(
+  work: () => Promise<void>,
+  read: () => Promise<void>,
+): Promise<void> {
+  const state = { isOver: false };
+  const reading = (async () => {
+    do {
+      await read();
+      // Lets the work go on when a read never waits, as in a database in memory.
+      await setImmediate();
+    } while (!state.isOver);
+  })();
+  try {
+    await work();
+  } finally {
+    state.isOver = true;
+    await reading;
+  }
+}
 
 const OTHER: Destination = { tables: OTHER_TABLES };
 
@@ -272,6 +314,44 @@ const tests: Readonly<Record<string, Test>> = {
     assert.equal(await queries.zip('80001'), undefined);
     assert.deepEqual(await queries.zip('10000'), { lon: -80, lat: 35 });
     assert.deepEqual(await queries.inState('WY'), ['82001']);
+  },
+
+  'a ZIP that is in the old and the new data gets its new values':
+    async target => {
+      const place: Place = { lon: -104.9, lat: 39.9 };
+      await using(target, async connector => {
+        await loadFirst(connector);
+        const load = await write(connector, pointsOnly, [
+          { part: 'points', records: [point('80001', place.lon, place.lat)] },
+        ]);
+        await load.commit();
+      });
+      assert.deepEqual(await target.queries.zip('80001'), place);
+      assert.deepEqual(await target.queries.near(place, 50), ['80001']);
+    },
+
+  'a reader sees the old data or the new data, never a mix': async target => {
+    const sets = [crowd('1'), crowd('2')];
+    const seen = new Set<string>();
+    await using(target, async connector => {
+      await connector.prepare(['points']);
+      await loadPoints(connector, crowd('1'));
+      await readDuring(
+        async () => {
+          for (const records of [...sets, ...sets].toReversed()) {
+            await loadPoints(connector, records);
+          }
+        },
+        async () => {
+          seen.add(inOrder(await target.queries.near(CROWD, 1)));
+        },
+      );
+    });
+    const whole = sets.map(records => inOrder(records.map(({ zip }) => zip)));
+    assert.deepEqual(
+      [...seen].filter(zips => !whole.includes(zips)),
+      [],
+    );
   },
 
   'nobody sees a load before its commit': async target => {
