@@ -29,7 +29,7 @@ MySQL 8.0.26 or newer, or Elasticsearch 9. Then your app can look up ZIP codes i
 npm install zipcodekit @zipcodekit/postgres
 ```
 
-Zipcode Kit needs Node.js 26 or newer.
+Zipcode Kit needs Node.js 22 or newer.
 
 Install `zipcodekit` and the connector for your database together. Each connector comes with its own database driver.
 Zipcode Kit loads only the connector you ask for.

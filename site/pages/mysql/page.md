@@ -6,7 +6,7 @@ When you load new data, your app keeps reading the old data until the new data i
 
 ## Load ZIP codes into MySQL
 
-You need MySQL 8.0.26 or newer and Node.js 26 or newer. MariaDB doesn't work with Zipcode Kit.
+You need MySQL 8.0.26 or newer and Node.js 22 or newer. MariaDB doesn't work with Zipcode Kit.
 
 Install Zipcode Kit and its MySQL connector together. Use your database address for `ZIPCODEKIT_URL`. Keep `?ssl={}` at the end so the driver encrypts the connection and checks the server's certificate.
 

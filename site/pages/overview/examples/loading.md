@@ -1,6 +1,6 @@
 ## Load US ZIP codes into PostgreSQL and find the ones near a point
 
-You'll need Node.js 26 or newer and PostgreSQL with PostGIS.
+You'll need Node.js 22 or newer and PostgreSQL with PostGIS.
 
 ### Check the changes to your database
 
