@@ -1,51 +1,49 @@
 ## How Zipcode Kit Works {#points}
 
-### Look up ZIP codes in your own database
+### Look up US ZIP codes in your own database
 
-When someone enters a ZIP code on your form, your app can look up the county in your own database. You can run the query with your existing database driver.
+Zipcode Kit loads US ZIP code data into the database your app already uses. When someone enters a ZIP code on a form, your app can look up every county that ZIP code covers.
 
-Zipcode Kit creates tables in PostgreSQL and MySQL, collections in MongoDB and indexes in Elasticsearch. You don't need a Zipcode Kit account or an API key.
+### Install the connector for your database
 
-### Choose the connector for your database
-
-Zipcode Kit is a command-line tool. PostgreSQL, MongoDB, MySQL and Elasticsearch each have a connector package. Install `zipcodekit` and the one connector you need.
-
-For example, if you use PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
+You can load ZIP codes into PostgreSQL with PostGIS, MySQL 8.0.26 or newer, MongoDB or Elasticsearch 9. Install `zipcodekit` and your database's connector. For PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
 
 ### Load the data with one command
 
-Set the environment variable `ZIPCODEKIT_URL` to your database address so your password stays out of the command. Use `--to` to choose the connector, as in `npx zipcodekit load --to postgres`.
+Set the environment variable `ZIPCODEKIT_URL` to your database address. Use `--to` to tell Zipcode Kit which connector to use. For PostgreSQL, run `npx zipcodekit load --to postgres`.
 
-Zipcode Kit creates the tables and indexes. Then it downloads the files from the project's GitHub release. Before loading each file, Zipcode Kit verifies the file's checksum.
+### What the load command does
+
+Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
 
 ### Choose where the data goes
 
-In PostgreSQL, MySQL and MongoDB, you can choose a database with `--database` without changing `ZIPCODEKIT_URL`. In PostgreSQL, you can also choose the schema with `--schema`.
+Use `--database` to choose a database in PostgreSQL, MySQL or MongoDB. In PostgreSQL, you can also choose the schema with `--schema`. Use `--tables` to name your tables, collections or index aliases.
 
-Use `--tables` to name your tables in PostgreSQL and MySQL, collections in MongoDB or index aliases in Elasticsearch. For example, `--tables points=zip_points` tells MySQL to put the coordinates in `zip_points`.
+### Preview the changes before you load the data
 
-To see what Zipcode Kit would change, run `plan` with the same options you chose for `load`. For example, `npx zipcodekit plan --to postgres --schema geo` shows the changes to the `geo` schema. The command leaves your database unchanged.
+Run `plan` with the same options you chose for `load`. For example, `npx zipcodekit plan --to postgres` shows which tables Zipcode Kit would create or update in PostgreSQL. The `plan` command leaves your database unchanged.
 
-### Choose which data to load
+### Choose whether to include ZIP code boundaries
 
-By default, Zipcode Kit loads `points`, `states` and `counties`. The `points` file gives you the longitude, latitude, land area and water area of each ZIP code. For all four files, use `--include points,states,counties,boundaries`.
+Zipcode Kit loads `points`, `states` and `counties` by default. The states and counties are the ones the Census Bureau used in 2020. To add the shape of each ZIP code area, use `--include points,states,counties,boundaries`.
 
-The US Census Bureau's 2026 data covers 33,791 ZIP codes. The state and county records come from 2020. For each ZIP code, you get one row per state and one per county. In all, 137 ZIP codes cross state lines and 10,186 cross county lines.
+### One ZIP code can cover several counties or states
+
+The US Census Bureau's 2026 data covers 33,791 ZIP codes. Of those, 137 are in more than one state. In all, 10,186 ZIP codes are in more than one county.
 
 ### Update ZIP codes while your app runs
 
-Your app reads the old data until Zipcode Kit finishes loading the new data. PostgreSQL, MySQL and Elasticsearch switch all the parts at once. MongoDB switches one collection at a time.
+Your app keeps reading the old data while Zipcode Kit loads the new data. PostgreSQL, MySQL and Elasticsearch switch to the new data all at once. MongoDB switches one collection at a time.
 
-If you stop a load halfway through, your app still has the old data. Run the same command again to finish the update.
+### What happens if you stop a load
 
-### Find nearby ZIP codes or the one you're in
+If you stop a load halfway through, your app can still read the old data. Run the same command again to finish the update.
 
-To find nearby ZIP codes, you only need the 0.7 MB `points` file. Your database measures the distance to one point per ZIP code. The nearest point can belong to a neighboring ZIP code.
+### Find nearby ZIP codes or the area that contains a point
 
-To find the ZIP code area that contains your location, load the 326 MB `boundaries` file. Your database can then check your coordinates against the shape of each area.
+For nearby searches, your app uses the coordinates in `points` to measure the distance to one point per ZIP code. The nearest point can belong to a neighboring ZIP code. Use `boundaries` to find which area contains your location.
 
 ### Why some ZIP codes are missing
 
-The US Postal Service doesn't publish ZIP code boundaries. The Census Bureau uses addresses in each census block to estimate where the boundaries are.
-
-Some ZIP codes serve only PO boxes or a single large organization. A ZIP code without an area doesn't appear in the Census Bureau's data.
+Zipcode Kit uses the ZIP code areas the US Census Bureau draws on a map. The Census Bureau leaves out ZIP codes that don't cover an area. Some of those ZIP codes serve only PO boxes or a single large organization.
