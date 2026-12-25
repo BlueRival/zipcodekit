@@ -1,5 +1,9 @@
 # Change log
 
+## 0.1.12 - 2026-12-25
+
+- Fixed: the package installs and runs on Node.js 22 and 24, not only on 26.
+
 ## 0.1.11 - 2026-12-24
 
 - Internal: the page on bluerival.com lists the four database packages.
