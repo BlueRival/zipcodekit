@@ -3,6 +3,7 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import type { Connect, Connector } from './connector.ts';
+import { destinationSchema, refuseUnusedNames } from './destination.ts';
 import type { DataRelease } from './download.ts';
 import { connectorNameSchema } from './find-connector.ts';
 import { loadParts } from './load.ts';
@@ -12,8 +13,8 @@ import { type Part, PARTS } from './records.ts';
 export const HELP = `Loads US ZIP codes into your own database.
 
 Usage:
-  zipcodekit load --to <connector> [--include <parts>] [--data-only]
-  zipcodekit plan --to <connector> [--include <parts>]
+  zipcodekit load --to <connector> [options]
+  zipcodekit plan --to <connector> [options]
 
 Commands:
   load   Makes or updates the tables, downloads the data, and loads it. The data
@@ -25,6 +26,11 @@ Options:
                       package of its own, such as @zipcodekit/postgres.
   --include <parts>   What to load, divided by commas: points, states, counties,
                       boundaries. Without it: points,states,counties.
+  --database <name>   The database, when it is not the one in the address. For postgres,
+                      mysql and mongodb.
+  --schema <name>     The schema that holds the tables. For postgres.
+  --tables <names>    Your own names for the tables, the collections or the indexes, divided
+                      by commas: points=zip_points,states=zip_states.
   --data-only         Does not touch the tables. They must be there.
   --help              Prints this text.
   --version           Prints the version.
@@ -64,6 +70,7 @@ const requestSchema = z.strictObject({
     .string('Name the connector with --to, for example --to postgres.')
     .pipe(connectorNameSchema),
   include: partsSchema,
+  destination: destinationSchema,
   dataOnly: z.boolean(),
   url: z
     .string('Set ZIPCODEKIT_URL to the address of the database.')
@@ -78,6 +85,9 @@ function parseLine(args: readonly string[]): ReturnType<
     options: {
       to: { type: 'string' };
       include: { type: 'string'; default: string };
+      database: { type: 'string' };
+      schema: { type: 'string' };
+      tables: { type: 'string' };
       'data-only': { type: 'boolean'; default: boolean };
       help: { type: 'boolean'; default: boolean };
       version: { type: 'boolean'; default: boolean };
@@ -91,6 +101,9 @@ function parseLine(args: readonly string[]): ReturnType<
     options: {
       to: { type: 'string' },
       include: { type: 'string', default: DEFAULT_PARTS },
+      database: { type: 'string' },
+      schema: { type: 'string' },
+      tables: { type: 'string' },
       'data-only': { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
       version: { type: 'boolean', default: false },
@@ -133,31 +146,48 @@ async function carryOut(
   print(`Done. The data of ${String(year)} is live.`);
 }
 
-/** Runs the command. Throws an error whose message is for the person who typed it. */
-export async function runCommand(world: World): Promise<void> {
-  const { args, env, version, find, print } = world;
-  const { values, positionals } = parseLine(args);
-  if (values.help || values.version) {
-    print(values.help ? HELP : version);
-    return;
-  }
+interface Line {
+  readonly values: Readonly<ReturnType<typeof parseLine>['values']>;
+  readonly positionals: readonly string[];
+}
+
+// What the line and the environment ask for, checked.
+function readRequest(
+  { values, positionals }: Line,
+  env: World['env'],
+): Request {
   const [command, ...extra] = positionals;
   if (extra.length > 0) {
     throw new Error(`Not understood: ${extra.join(' ')}. See --help.`);
   }
+  const { to, include, database, schema, tables } = values;
   const asked = parseWith(
     requestSchema,
     {
       command,
-      to: values.to,
-      include: values.include,
+      to,
+      include,
+      destination: { database, schema, tables },
       dataOnly: values['data-only'],
       url: env['ZIPCODEKIT_URL'],
     },
     'The command cannot run',
   );
+  refuseUnusedNames(asked.destination.tables, asked.include);
+  return asked;
+}
+
+/** Runs the command. Throws an error whose message is for the person who typed it. */
+export async function runCommand(world: World): Promise<void> {
+  const { args, env, version, find, print } = world;
+  const line = parseLine(args);
+  if (line.values.help || line.values.version) {
+    print(line.values.help ? HELP : version);
+    return;
+  }
+  const asked = readRequest(line, env);
   const connect = await find(asked.to);
-  const connector = await connect(asked.url);
+  const connector = await connect(asked.url, asked.destination);
   try {
     await carryOut(asked, connector, world);
   } finally {

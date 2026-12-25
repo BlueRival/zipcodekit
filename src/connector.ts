@@ -5,6 +5,21 @@
 
 import type { Batch, Part } from './records.ts';
 
+/**
+ * Where a person wants the data. The connector has a default for everything that is absent. It
+ * refuses with `not_supported` what its database does not have.
+ */
+export interface Destination {
+  /** The database, when it is not the one in the address. */
+  readonly database?: string | undefined;
+  /** The schema inside the database. */
+  readonly schema?: string | undefined;
+  /** The names of the tables, or of what the database has in the place of tables. */
+  readonly tables?: Tables | undefined;
+}
+
+export type Tables = Readonly<Partial<Record<Part, string>>>;
+
 /** The parts that a load brings, and the year of the data. */
 export interface Dataset {
   readonly year: number;
@@ -28,6 +43,8 @@ export interface Load {
 export interface Connector {
   /** The parts that this database can hold. The command asks for no other. */
   readonly parts: readonly Part[];
+  /** Where a person finds each part: the name of its table, as the database shows it. */
+  readonly tables: Readonly<Record<Part, string>>;
   /** What prepare() would run now, for a person to read or run. Changes nothing. */
   plan(parts: readonly Part[]): Promise<readonly string[]>;
   /**
@@ -46,8 +63,14 @@ export interface Connector {
   close(): Promise<void>;
 }
 
-/** What the package of a connector exports as `connect`. */
-export type Connect = (url: string) => Promise<Connector>;
+/**
+ * What the package of a connector exports as `connect`. Two destinations never touch each
+ * other's data, also when they are in one database.
+ */
+export type Connect = (
+  url: string,
+  destination?: Destination,
+) => Promise<Connector>;
 
 /**
  * Why a connector cannot go on:
@@ -56,8 +79,9 @@ export type Connect = (url: string) => Promise<Connector>;
  * - `denied`: the database refuses the user, or something the user may not do.
  * - `not_prepared`: the structure is missing or too old. prepare() makes it.
  * - `newer_layout`: a newer version of the connector made the structure.
- * - `name_taken`: something that no connector made has a name that the structure needs.
- * - `not_supported`: the database lacks something the connector needs.
+ * - `name_taken`: something else has a name that the structure needs: a table that no connector
+ *   made, or one that holds another part.
+ * - `not_supported`: the database lacks something the connector or the destination needs.
  * - `busy`: another load is running.
  * - `in_use`: something of the person points at a ZIP that is not in the new data.
  */

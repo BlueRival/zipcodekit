@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, it } from 'vitest';
 import { z } from 'zod';
 import { HELP, runCommand } from '../../src/command.ts';
 import { getFile, getManifest } from '../../src/download.ts';
-import { type Connector, PARTS } from '../../src/index.ts';
+import { type Connector, type Destination, PARTS } from '../../src/index.ts';
 import { mockTarget } from '../mock/connector.ts';
 
 const URL_OF_DATABASE = 'mock://user:secret@host/zips';
@@ -85,6 +85,7 @@ let status = 200;
 let files = releaseFiles(LINES);
 let manifestSha256 = '';
 let printed: string[] = [];
+let destination: Destination | undefined;
 let target = mockTarget();
 
 const server = createServer((request, response) => {
@@ -131,9 +132,10 @@ async function type(
     version: '1.4.2',
     find: async name => {
       assert.equal(name, 'mock');
-      return await Promise.resolve(async url => {
+      return await Promise.resolve(async (url, given) => {
         assert.equal(url, URL_OF_DATABASE);
-        return { ...(await target.connect()), ...change };
+        destination = given;
+        return { ...(await target.connect(given)), ...change };
       });
     },
     release: { url: address(), manifestSha256 },
@@ -241,6 +243,40 @@ describe('zipcodekit load', () => {
     await (await target.connect()).prepare(PARTS);
     await type('load --to mock --data-only');
     assert.deepEqual(await target.queries.inState('CO'), ['80001']);
+  });
+});
+
+describe('the destination', () => {
+  it('reaches the connector as the person typed it', async () => {
+    await type(
+      'load --to mock --include points --database geo --schema Shared --tables points=my-zips',
+    );
+    assert.deepEqual(destination, {
+      database: 'geo',
+      schema: 'Shared',
+      tables: { points: 'my-zips' },
+    });
+    assert.ok(printed.includes('Loading points into my-zips, 1 records'));
+    assert.deepEqual(await live(), {});
+    await type('plan --to mock --include points --tables points=zips');
+    assert.equal(printed.at(-1), 'make zips');
+  });
+
+  it.each([
+    ['--tables zip_points', /part=name/u],
+    ['--tables zips=points', /tables/u],
+    ['--tables points=a,points=b', /A part is named twice/u],
+    ['--tables points=a,states=A', /Two parts have the same name/u],
+    ['--tables points=zipcodekit_loading_states', /those of the tool itself/u],
+    ['--tables points=a;drop', /only letters, digits/u],
+    [`--tables points=${'a'.repeat(49)}`, /48/u],
+    ['--tables boundaries=b', /names boundaries, which --include leaves out/u],
+    ['--schema a.b', /only letters, digits/u],
+    ['--database', /argument missing/u],
+  ])('refuses %s before it connects', async (options, message) => {
+    destination = undefined;
+    await assert.rejects(type(`load --to mock ${options}`), message);
+    assert.equal(destination, undefined);
   });
 });
 

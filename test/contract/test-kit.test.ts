@@ -20,8 +20,8 @@ async function failures(
   const sound = mockTarget();
   const target: TestTarget = {
     ...sound,
-    async connect() {
-      const connector = await sound.connect();
+    async connect(destination) {
+      const connector = await sound.connect(destination);
       return { ...connector, ...change(connector) };
     },
   };
@@ -33,6 +33,22 @@ async function failures(
 }
 
 describe('a connector with a fault', () => {
+  it('fails when it does not look at the destination', async () => {
+    const sound = mockTarget();
+    const failed: string[] = [];
+    for (const { name, run } of connectorTests({
+      ...sound,
+      connect: async () => await sound.connect(),
+    })) {
+      await run().catch(() => failed.push(name));
+    }
+    assert.deepEqual(failed, [
+      'a load goes into the tables that a person names',
+      'two destinations leave each other alone',
+      'a table is not taken for another part',
+    ]);
+  });
+
   it('fails when a load is live before its commit', async () => {
     const failed = await failures(connector => ({
       async begin(dataset) {
