@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import type { Connect } from './connector.ts';
 import { messageOf, parseWith } from './parse.ts';
+import { PARTS } from './records.ts';
 
 const MAX_NAME = 50;
 
@@ -22,6 +23,9 @@ export const connectorNameSchema = z
 const moduleSchema = z.object({
   connect: z.custom<Connect>(value => typeof value === 'function'),
 });
+
+// A connector of version 0.1 has no names. It would ignore the place that a person chose.
+const currentSchema = z.object({ tables: z.record(z.enum(PARTS), z.string()) });
 
 const errorSchema = z.object({ code: z.string() });
 
@@ -62,6 +66,20 @@ export function installCommand(name: string, places: Places): string {
   return isProject ? `npm install ${wanted}` : `npm install --global ${wanted}`;
 }
 
+// The same connect(), but it refuses a connector that was made for an older zipcodekit.
+const refuseOld =
+  (connect: Connect, name: string, places: Places): Connect =>
+  async (url, destination) => {
+    const connector = await connect(url, destination);
+    if (!currentSchema.safeParse(connector).success) {
+      await connector.close();
+      throw new Error(
+        `The connector ${name} is too old for this version of zipcodekit. Update it with:\n\n  ${installCommand(name, places)}`,
+      );
+    }
+    return connector;
+  };
+
 /** The connect() of a connector. Throws an error that says how to install a missing one. */
 export async function findConnector(
   name: string,
@@ -75,11 +93,12 @@ export async function findConnector(
     );
   }
   try {
-    return parseWith(
+    const { connect } = parseWith(
       moduleSchema,
       await import(pathToFileURL(file).href),
       'It is not a connector',
-    ).connect;
+    );
+    return refuseOld(connect, name, places);
   } catch (caught) {
     throw new Error(
       `The connector ${name} is installed, but it does not load: ${messageOf(caught)}`,

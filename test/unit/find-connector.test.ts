@@ -43,20 +43,42 @@ function install(folder: string, code: string): void {
   writeFileSync(join(target, 'index.js'), code);
 }
 
+const TABLES =
+  "{ points: schema + '.a', states: 'b', counties: 'c', boundaries: 'd' }";
+
+// The code of a connector that has these names.
+const connector = (tables: string): string =>
+  `export const connect = async (url, { schema }) => ({
+    tables: ${tables},
+    close: async () => { process.env.ZIPCODEKIT_MOCK = 'closed'; },
+  });`;
+
 describe('findConnector', () => {
   it('loads a connector that is installed next to zipcodekit', async () => {
-    install(root, 'export const connect = async url => url;');
+    install(root, connector(TABLES));
     const connect = await findConnector(
       'mock',
       places(join(root, 'node_modules', 'zipcodekit'), '/'),
     );
-    assert.equal(connect.length, 1);
+    const { tables } = await connect('mock://host', { schema: 'geo' });
+    assert.equal(tables.points, 'geo.a');
   });
 
   it('loads a connector of the current folder for a global zipcodekit', async () => {
-    install(root, 'export const connect = async () => {};');
+    install(root, connector(TABLES));
     const connect = await findConnector('mock', places('/lib/zipcodekit'));
-    assert.equal(connect.length, 0);
+    await connect('mock://host', {});
+  });
+
+  it('refuses a connector that would ignore the chosen place, and closes it', async () => {
+    install(root, connector('undefined'));
+    const connect = await findConnector('mock', places('/lib/zipcodekit'));
+    await assert.rejects(
+      connect('mock://host', { schema: 'geo' }),
+      /mock is too old[^]*@zipcodekit\/mock@1\.4$/u,
+    );
+    assert.equal(process.env['ZIPCODEKIT_MOCK'], 'closed');
+    delete process.env['ZIPCODEKIT_MOCK'];
   });
 
   it('gives the install command for a missing connector', async () => {
