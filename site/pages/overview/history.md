@@ -1,3 +1,7 @@
+## 0.2.2 - 2026-12-25
+
+- Internal: The overview of the web page has one paragraph per point.
+
 ## 0.2.1 - 2026-12-25
 
 - Internal: CI tests the oldest and the latest release of each supported Node.js line.
