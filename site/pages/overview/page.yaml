@@ -1,2 +1,5 @@
 schema: 2
 type: overview
+hero:
+  title: Zipcode Kit
+  lead: With one command, Zipcode Kit loads 33,791 US ZIP codes into PostgreSQL, MongoDB, MySQL or Elasticsearch. Your app can then look up a county or find nearby ZIP codes in your own database.
