@@ -1,3 +1,9 @@
+## 0.2.0 - 2026-12-25
+
+- Added: `--database`, `--schema` and `--tables` choose the database, the schema and the names of the tables, collections or index aliases.
+- Added: `load` prints where each part of the data goes.
+- Changed: Connectors of version 0.1 do not work with this version. Update the connector too.
+
 ## 0.1.13 - 2026-12-25
 
 - Internal: The project's web pages explain how the tool works, in plain words.
