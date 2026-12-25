@@ -2,8 +2,9 @@
 // one that breaks a promise of the interface fails the test of that promise.
 
 import assert from 'node:assert/strict';
+import { setTimeout } from 'node:timers/promises';
 import { describe, it } from 'vitest';
-import type { Connector } from '../../src/index.ts';
+import type { Batch, Connector } from '../../src/index.ts';
 import { connectorTests, type TestTarget } from '../../src/test-kit.ts';
 import { mockTarget } from '../mock/connector.ts';
 
@@ -66,6 +67,37 @@ describe('a connector with a fault', () => {
       'nobody sees a load before its commit',
       'a load that is cut off changes nothing, and the next one works',
       'a second load is refused while one is running',
+    ]);
+  });
+
+  it('fails when it switches to the new data in two halves', async () => {
+    const failed = await failures(connector => ({
+      async begin(dataset) {
+        const half = await connector.begin(dataset);
+        const batches: Batch[] = [];
+        return {
+          ...half,
+          async write(batch) {
+            batches.push(batch);
+            if (batch.part === 'points') {
+              const records = batch.records.slice(batch.records.length / 2);
+              await half.write({ part: 'points', records });
+            }
+          },
+          async commit() {
+            await half.commit();
+            await setTimeout(1);
+            const all = await connector.begin(dataset);
+            for (const batch of batches) {
+              await all.write(batch);
+            }
+            await all.commit();
+          },
+        };
+      },
+    }));
+    assert.deepEqual(failed, [
+      'a reader sees the old data or the new data, never a mix',
     ]);
   });
 
