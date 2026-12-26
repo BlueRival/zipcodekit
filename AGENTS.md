@@ -1,8 +1,8 @@
-# zipcodekit
+# Zipcode Kit
 
 Home page: https://bluerival.com/oss/zipcodekit. The `homepage` field of `package.json` links to it.
 
-zipcodekit follows the BlueRival open-source SDLC: `checklist.md` in the `bluerival-oss-sdlc` repository of the
+Zipcode Kit follows the BlueRival open-source SDLC: `checklist.md` in the `bluerival-oss-sdlc` repository of the
 BlueRival workspace. doublescore is the reference npm project for every file this repository does not have yet.
 
 CONTRIBUTING.md says how to work on this repository and how a change is released.

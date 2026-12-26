@@ -1,7 +1,7 @@
 schema: 2
 type: content
 label: MongoDB
-title: The MongoDB connector for zipcodekit - BlueRival
+title: The MongoDB connector for Zipcode Kit - BlueRival
 description: Load 33,791 US ZIP codes into MongoDB with Zipcode Kit. Search by distance with $nearSphere or find the ZIP code area that contains a point with $geoIntersects.
 hero:
   title: Load US ZIP Codes into MongoDB

@@ -1,4 +1,4 @@
-# Contributing to zipcodekit
+# Contributing to Zipcode Kit
 
 Thank you for helping. Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
@@ -35,7 +35,7 @@ Use the Node.js version in `.nvmrc`, then run `npm ci`.
 2. Fill in every section of the pull request template.
 3. The description states the scope of the change on one line: `change_scope: revision`, `change_scope: minor` or
    `change_scope: major`.
-4. The section `## Change log` lists each thing a user of zipcodekit would notice, one item each. A change with
+4. The section `## Change log` lists each thing a user of Zipcode Kit would notice, one item each. A change with
    nothing for users has one item that starts with `Internal:`.
 5. Do not set the version, and do not edit `CHANGELOG.md`. The release bot writes them.
 
@@ -77,14 +77,14 @@ workflow built it, from which commit. The shared workflow signs, so to check a p
 `gh attestation verify zipcodekit-<version>.tgz --repo BlueRival/zipcodekit --signer-repo BlueRival/.github-oss`.
 
 The steps are in the workflow that BlueRival's open-source projects share, https://github.com/BlueRival/.github-oss.
-`.github/pipeline.json` holds what is particular to zipcodekit, and `.github/workflows/release.yml` names the exact
-commit of the shared workflow that zipcodekit uses.
+`.github/pipeline.json` holds what is particular to Zipcode Kit, and `.github/workflows/release.yml` names the exact
+commit of the shared workflow that Zipcode Kit uses.
 
 1. The pull request description has one line that states the scope of the change:
    - `change_scope: revision` for a fix, or a change users do not notice. 2.1.4 becomes 2.1.5.
    - `change_scope: minor` for a new feature that keeps existing code working. 2.1.4 becomes 2.2.0.
    - `change_scope: major` for a change that can break existing code. 2.1.4 becomes 3.0.0.
-2. The description has a section `## Change log`: a list with one item for each thing a user of zipcodekit would
+2. The description has a section `## Change log`: a list with one item for each thing a user of Zipcode Kit would
    notice. A change with nothing for users has one item that starts with `Internal:`. A description without the
    section, or with an empty one, fails the check `Description`.
 3. A pull request enters the release queue only when someone who may do so approves its current head commit. Passing checks alone
@@ -102,7 +102,7 @@ commit of the shared workflow that zipcodekit uses.
    push, and approve it again.
 
 4. Lint and the type checks run on the latest LTS version of Node.js, and the tests on each supported version. The
-   package is built and packed once, as it is published, then installed and run on each supported version, on Linux x64. zipcodekit has no code that depends on the operating system or the
+   package is built and packed once, as it is published, then installed and run on each supported version, on Linux x64. Zipcode Kit has no code that depends on the operating system or the
    processor, so no other system is tested. Every check has to pass before the merge: lint, the type checks, the
    tests, the real runs, CodeQL, Socket, the dependency review and npm audit. When the service of
    Socket is down, the queue merges without its result, and opens an issue to read it later.

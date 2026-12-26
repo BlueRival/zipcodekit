@@ -1,7 +1,7 @@
 schema: 2
 type: content
 label: MariaDB
-title: The MariaDB connector for zipcodekit - BlueRival
+title: The MariaDB connector for Zipcode Kit - BlueRival
 description: Load US ZIP codes into MariaDB with Zipcode Kit. Look up states and counties for a ZIP code or find ZIP codes near a location.
 hero:
   title: Load US ZIP Codes into MariaDB

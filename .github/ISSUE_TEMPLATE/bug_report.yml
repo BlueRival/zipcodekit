@@ -1,13 +1,13 @@
 name: Bug report
-description: A function of zipcodekit does something it should not.
+description: A function of Zipcode Kit does something it should not.
 type: Bug
 body:
   - type: input
     id: versions
     attributes:
       label: Versions
-      description: The version of zipcodekit and of Node.js.
-      placeholder: zipcodekit 0.0.1, Node.js 26.1.0
+      description: The version of Zipcode Kit and of Node.js.
+      placeholder: Zipcode Kit 0.0.1, Node.js 26.1.0
     validations:
       required: true
   - type: textarea
