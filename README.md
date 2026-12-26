@@ -12,16 +12,37 @@
 
 [Documentation and examples](https://bluerival.com/oss/zipcodekit) &middot; [Change log](https://github.com/BlueRival/zipcodekit/blob/main/CHANGELOG.md)
 
-With one command you can load the US Census Bureau's ZIP code data into PostgreSQL with PostGIS, MongoDB,
-MySQL 8.0.26 or newer, or Elasticsearch 9. Then your app can look up ZIP codes in the database you already use.
+With one command you can load the US Census Bureau's ZIP code data into PostgreSQL with PostGIS,
+MongoDB, MySQL 8.0.26 or newer, or Elasticsearch 9. Then your app can look up ZIP codes in the database
+you already use.
 
-- **Locations.** Each of the 33,791 ZIP codes has a longitude and latitude.
-- **Counties.** 10,186 ZIP codes cross county lines. You get every county each ZIP code covers.
+The US Census Bureau is the government office that counts the people of the US.
+PostGIS is a PostgreSQL extension that adds map data types and distance queries.
+The `load` command enables PostGIS if it's installed on the server and your database user has permission.
+
+- **Locations.** You get a point on the map for each of the 33,791 ZIP codes in the data.
+- **Counties.** US states are divided into counties for local government.
+  You get every county a ZIP code covers.
 - **Boundaries.** You can load the shapes of the ZIP code areas to find which one contains a point.
 - **Table changes.** You can see what Zipcode Kit would change before you let it change anything.
 - **Downloads.** Zipcode Kit checks the checksum of each file before loading it.
 
 <br clear="right">
+
+## What is a ZIP code?
+
+A ZIP code is a five-digit US postal code. ZIP stands for Zone Improvement Plan.
+The US Postal Service assigns ZIP codes to sort and deliver mail. Zipcode Kit covers the US only.
+
+A US address ends with the city, the two letters for the state and the ZIP code.
+In `Denver, CO 80203`, `CO` stands for Colorado.
+
+- **Keep all five digits as text.** Boston's `02108` becomes `2108` as a number, so the lookup fails.
+  If someone enters a longer code called ZIP+4, such as `80203-1234`, look up just the first five digits.
+- **Allow more than one match.** A ZIP code can cover several counties or even parts of several states.
+  Use the `states` data to look up all the states a ZIP code covers.
+- **A valid ZIP code can be missing.** The US Census Bureau draws areas that only approximate ZIP codes.
+  Some ZIP codes have no area in the data. Don't reject an address just because the lookup failed.
 
 ## Install
 
@@ -31,15 +52,21 @@ npm install zipcodekit @zipcodekit/postgres
 
 Zipcode Kit needs Node.js 22 or newer.
 
-Install `zipcodekit` and the connector for your database together. Each connector comes with its own database driver.
-Zipcode Kit loads only the connector you ask for.
+A connector is the package that lets Zipcode Kit write to your database.
+Install `zipcodekit` and the connector for your database together. Each connector comes with its own database
+driver. Zipcode Kit loads only the connector you ask for.
 
-| Database                | Connector                                                                                    | Name for `--to` |
-| ----------------------- | -------------------------------------------------------------------------------------------- | --------------- |
-| PostgreSQL with PostGIS | [@zipcodekit/postgres](https://github.com/BlueRival/zipcodekit-postgres-connector)           | `postgres`      |
-| MongoDB                 | [@zipcodekit/mongodb](https://github.com/BlueRival/zipcodekit-mongodb-connector)             | `mongodb`       |
-| MySQL 8.0.26 or newer   | [@zipcodekit/mysql](https://github.com/BlueRival/zipcodekit-mysql-connector)                 | `mysql`         |
-| Elasticsearch 9         | [@zipcodekit/elasticsearch](https://github.com/BlueRival/zipcodekit-elasticsearch-connector) | `elasticsearch` |
+| Database                | Connector                                  | Name for `--to` |
+| ----------------------- | ------------------------------------------ | --------------- |
+| PostgreSQL with PostGIS | [@zipcodekit/postgres][postgres]           | `postgres`      |
+| MongoDB                 | [@zipcodekit/mongodb][mongodb]             | `mongodb`       |
+| MySQL 8.0.26 or newer   | [@zipcodekit/mysql][mysql]                 | `mysql`         |
+| Elasticsearch 9         | [@zipcodekit/elasticsearch][elasticsearch] | `elasticsearch` |
+
+[postgres]: https://github.com/BlueRival/zipcodekit-postgres-connector
+[mongodb]: https://github.com/BlueRival/zipcodekit-mongodb-connector
+[mysql]: https://github.com/BlueRival/zipcodekit-mysql-connector
+[elasticsearch]: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
 
 MariaDB and OpenSearch don't work with Zipcode Kit.
 
@@ -55,6 +82,105 @@ ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase' npx zipcodek
 
 You now have the location of each ZIP code and the states and counties it covers.
 
+## Three ways to use ZIP codes in PostgreSQL
+
+### Find stores near a customer
+
+When a customer enters a ZIP code, use `points` to look up a location near the middle of the area.
+Longitude measures how far east or west a place is. Latitude measures how far north or south it is.
+Both are in degrees.
+
+```sql
+SELECT lon, lat FROM zipcodekit.points WHERE zip = '80203';
+-- Longitude is -104.982764 and latitude is 39.731419.
+```
+
+The `point` column in `points` holds the same coordinate as `lon` and `lat` in the data type PostGIS uses
+to measure distances.
+
+Suppose you keep your store names and locations in `stores (name text, location geography(Point, 4326))`.
+This query lists your stores in order of distance from the point for `80203`, nearest first.
+
+```sql
+SELECT s.name, round(ST_Distance(s.location, p.point)) AS meters
+FROM stores AS s
+JOIN zipcodekit.points AS p ON p.zip = '80203'
+ORDER BY meters;
+```
+
+In your app, pass the customer's ZIP code as a query parameter (`$1`) instead of putting it in the SQL text.
+
+With three example stores, the query returns these distances.
+
+| name          | meters |
+| ------------- | -----: |
+| Capitol Hill  |    855 |
+| Union Station |   2796 |
+| Boulder       |  39967 |
+
+Two customers who live in the same ZIP code get the same distances.
+
+If the query returns no stores because the ZIP code has no row in `points`, ask the customer for a nearby
+ZIP code or their city, or show all stores.
+
+You can also find ZIP codes near a store. This query finds ZIP code points within 2 kilometers of
+longitude -104.98 and latitude 39.74. The query takes the distance in meters.
+
+```sql
+SELECT zip
+FROM zipcodekit.points
+WHERE ST_DWithin(point, ST_MakePoint(-104.98, 39.74)::geography, 2000)
+ORDER BY point <-> ST_MakePoint(-104.98, 39.74)::geography;
+-- The ZIP codes, nearest first, are 80264, 80290, 80203, 80293, 80218, 80294 and 80202.
+```
+
+### Fill in the state and county on a form
+
+Use `states` and `counties` to find the choices for each ZIP code. Match the rows on both the ZIP code
+and the state so each county appears with the right state.
+
+```sql
+SELECT zip, s.name AS state_name, c.name AS county_name
+FROM zipcodekit.states AS s
+JOIN zipcodekit.counties AS c USING (zip, state)
+WHERE zip IN ('80203', '80002')
+ORDER BY zip DESC, c.land_m2 DESC;
+-- 80203 is in Colorado's Denver County.
+-- 80002 covers Jefferson County and Adams County in Colorado, in order of land area.
+```
+
+For `80203`, the form can fill in both fields. For `80002`, let the person choose the county.
+The ZIP code alone can't tell you which county their address is in.
+
+If the query returns no rows, you can't tell whether the person mistyped the ZIP code or entered a valid
+one with no area in the data. Check that the ZIP code has five digits. Keep the address and let the person
+fill in the state and county.
+
+### Find the ZIP code that contains a location
+
+If you have coordinates from a phone, use `boundaries` to find the area that contains them.
+The default load leaves out the 326 MB download. Run this command to include the boundaries.
+
+```sh
+export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
+npx zipcodekit load --to postgres --include points,states,counties,boundaries
+```
+
+This query checks which area contains longitude -104.98 and latitude 39.74.
+
+```sql
+SELECT zip
+FROM zipcodekit.boundaries
+WHERE ST_Covers(boundary, ST_SetSRID(ST_MakePoint(-104.98, 39.74), 4326));
+-- The location is in 80203.
+```
+
+The points for `80264` and `80290` are both closer to the phone than the point for `80203`.
+Choosing the nearest point would give you the wrong ZIP code.
+
+If the query returns no rows, the location is outside every ZIP code area in the data.
+For example, the phone may be in another country.
+
 ## Commands
 
 | Command         | What it does                                                                |
@@ -64,8 +190,8 @@ You now have the location of each ZIP code and the states and counties it covers
 
 ## Usage
 
-Both commands get the address of your database from the environment variable `ZIPCODEKIT_URL`. There's no other
-way to give Zipcode Kit the address, so your password stays out of the command's arguments.
+Both commands get the address of your database from the environment variable `ZIPCODEKIT_URL`.
+There's no other way to give Zipcode Kit the address, so your password stays out of the command's arguments.
 
 ```sh
 export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
@@ -83,6 +209,7 @@ npx --package zipcodekit@0.2 --package @zipcodekit/postgres@0.2 zipcodekit load 
 npx zipcodekit load --to postgres --include points,states,counties,boundaries
 ```
 
+The data comes in four parts called `points`, `states`, `counties` and `boundaries`.
 Use `--to` to name the connector and `--include` to choose the parts you want, separated by commas.
 If you leave out `--include`, you get points, states and counties.
 
@@ -93,18 +220,32 @@ is `zipcodekit.points`. In MySQL and MongoDB, the default name for the table or 
 The other parts follow the same naming pattern. When you upgrade to 0.2, Zipcode Kit still finds the
 data you loaded with the previous version.
 
-Your app keeps reading the old data until the new data is complete. If you stop a load halfway through, the live
-data stays as it was. You can run the same load again and get the same data.
+Your app keeps reading the old data until the new data is complete. If you stop a load halfway through,
+the live data stays as it was. You can run the same load again and get the same data.
 
-PostgreSQL, MySQL and Elasticsearch switch all the parts to the new data in one step. MongoDB switches one
-collection at a time, so a query can see new data in one collection and old data in another.
+PostgreSQL, MySQL and Elasticsearch switch all the parts to the new data in one step.
+
+MongoDB switches collections one after another within milliseconds. During the switch, your app can read
+new data from one collection and old data from another.
+
+A query that's running when its collection switches can fail. Your app has to run the failed query again
+from the start. The [MongoDB connector README][mongodb] describes the error.
 
 Zipcode Kit refuses a second load while one is running. If a file's checksum doesn't match, Zipcode Kit stops
 before loading the file.
 
+#### How to get newer data
+
+Each version of `zipcodekit` loads one year of data. Version `0.2` loads the 2026 data.
+Running the same version again loads the same data.
+
+When newer data is available, install the newer versions of `zipcodekit` and your connector.
+Then run the same `load` command again. There's no guaranteed schedule for new data.
+
 ### Choose where the data goes
 
-You can choose where to load the data without changing `ZIPCODEKIT_URL`. Both `load` and `plan` accept these options.
+You can choose where to load the data without changing `ZIPCODEKIT_URL`.
+Both `load` and `plan` accept these options.
 
 | Option              | What it sets                                               | Databases                                 |
 | ------------------- | ---------------------------------------------------------- | ----------------------------------------- |
@@ -124,10 +265,12 @@ npx zipcodekit load --to postgres --database maps --schema geo \
 ```
 
 Zipcode Kit creates the `geo` schema if it doesn't exist. With `--schema geo` alone, the points table
-would be `geo.zipcodekit_points`. The `zipcodekit_` prefix avoids a conflict with an existing `geo.points` table.
+would be `geo.zipcodekit_points`. The `zipcodekit_` prefix avoids a conflict with an existing
+`geo.points` table.
 
 With `--tables`, you choose the names. Write each pair as `part=name` and separate the pairs with commas.
-Each part you leave out keeps its default name. In this example, the counties go into `geo.zipcodekit_counties`.
+Each part you leave out keeps its default name. In this example, the counties go into
+`geo.zipcodekit_counties`.
 
 As Zipcode Kit loads each part, it prints where the data goes. For example, you'll see
 `Loading points into geo.zip_points, 33791 records`.
@@ -167,49 +310,133 @@ If the database owner makes the changes, you can then load the data without chan
 npx zipcodekit load --to postgres --data-only
 ```
 
-With `--data-only`, the load stops if the tables are missing or need an update. Run `plan` to see what's missing.
+With `--data-only`, the load stops if the tables are missing or need an update.
+Run `plan` to see what's missing.
 
 ## What's in the 2026 ZIP code data
 
-| Part         |   Rows | Download | What you get                                                                         |
-| ------------ | -----: | -------: | ------------------------------------------------------------------------------------ |
-| `points`     | 33,791 |   0.7 MB | Longitude, latitude and the land and water areas in square meters for each ZIP code. |
-| `states`     | 33,931 |   0.4 MB | One row for each ZIP code in each of its states.                                     |
-| `counties`   | 46,960 |   0.7 MB | One row for each ZIP code in each of its counties.                                   |
-| `boundaries` | 33,791 |   326 MB | The shape of each ZIP code area, with 51,311,681 points in all.                      |
-
-There are more rows in `states` than there are ZIP codes because 137 ZIP codes cross state lines. The same thing
-happens with counties, except there are 10,186 ZIP codes in more than one county.
-
-If you want to find ZIP codes near a point, you only need `points`. If you want to know which ZIP code contains
-the point, you need `boundaries`.
+| Part         |   Rows | Download | What you get                                                 |
+| ------------ | -----: | -------: | ------------------------------------------------------------ |
+| `points`     | 33,791 |   0.7 MB | Each ZIP code has coordinates and land and water areas.      |
+| `states`     | 33,931 |   0.4 MB | Each ZIP code has one row per state it covers.               |
+| `counties`   | 46,960 |   0.7 MB | Each ZIP code has one row per county it covers.              |
+| `boundaries` | 33,791 |   326 MB | 51,311,681 pairs of coordinates trace the ZIP code outlines. |
 
 We loaded all four parts on a Mac with the database on the same machine. The load took 2 to 4 minutes.
 Without the boundaries, it took less than 5 seconds.
 
-Each connector's README has the tables and four queries you can use. We run all four in the connector's tests.
+Each connector's README lists the columns of each table. For example, see the
+[PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector#readme).
+
+Each connector's README also has four queries you can use. We run all four in the connector's tests.
 
 - You can look up a ZIP code.
 - You can list every ZIP code in a state.
 - You can find ZIP codes near a point, nearest first.
 - You can find the ZIP code that contains a point.
 
+### Points
+
+The `points` record for `80203` gives you a location and the size of the whole ZIP code area.
+
+```json
+{
+  "zip": "80203",
+  "lon": -104.982764,
+  "lat": 39.731419,
+  "landM2": 2830222,
+  "waterM2": 0
+}
+```
+
+In all four parts, `zip` is the five-digit ZIP code. In `points`, `lon` is the longitude and `lat` is the
+latitude. Most map queries take longitude first.
+
+The `landM2` and `waterM2` fields give the areas of land and water in square meters. PostgreSQL and MySQL
+call these columns `land_m2` and `water_m2`.
+
+Half the ZIP code areas have more than 90 square kilometers of land. The largest, `99557` in Alaska,
+has 35,431 square kilometers of land.
+
+### States
+
+The `states` record for `80203` identifies Colorado. This example omits the land and water areas.
+
+```json
+{ "zip": "80203", "state": "CO", "fips": "08", "name": "Colorado" }
+```
+
+The `state` field holds the two letters used in a mailing address. The government uses numeric codes
+called FIPS codes to identify states and counties. The `fips` field holds the state's FIPS code.
+The `name` field holds the state's full name.
+
+In `states`, the land and water areas cover only the part of the ZIP code in that state.
+There are 137 ZIP codes in more than one state. A single ZIP code can cover up to three states.
+
+### Counties
+
+The `counties` records for `80002` show how much land lies in each county. These rows omit the water areas.
+
+```json
+[
+  {
+    "zip": "80002",
+    "county": "08059",
+    "name": "Jefferson County",
+    "state": "CO",
+    "landM2": 16086133
+  },
+  {
+    "zip": "80002",
+    "county": "08001",
+    "name": "Adams County",
+    "state": "CO",
+    "landM2": 739004
+  }
+]
+```
+
+The `county` field holds the county's five-digit FIPS code. The first two digits are the
+state's `fips` code. The `name` field holds the county name. The `state` field holds the state's two letters.
+
+In `counties`, the land and water areas cover only the part of the ZIP code in that county.
+Sort by `landM2` from largest to smallest to show the county with the most land first.
+
+There are 10,186 ZIP codes in more than one county. A single ZIP code can cover up to six counties.
+
+### Boundaries
+
+The `boundary` field holds the shape of the ZIP code area. The table describes the shape for `80203`.
+
+| `zip`   | `boundary`                                         |
+| ------- | -------------------------------------------------- |
+| `80203` | 283 points trace the outline of the ZIP code area. |
+
 ## Where the data comes from and which ZIP codes are missing
 
-The US Postal Service doesn't publish ZIP code boundaries. The US Census Bureau draws areas that approximate them.
-The Census Bureau calls them ZIP Code Tabulation Areas, or ZCTAs.
+The US Postal Service doesn't publish ZIP code boundaries. Zipcode Kit loads the US Census Bureau's
+ZIP Code Tabulation Areas, or ZCTAs. Each ZCTA is the area the Census Bureau draws for one ZIP code.
 
-A ZIP code that has no area won't be in the data. That includes ZIP codes assigned to PO boxes or to a single
-large organization. Zipcode Kit covers the US only.
+Some ZIP codes serve only PO boxes, which are mailboxes you rent at a post office. Others serve a single
+large organization. The Census Bureau can leave these ZIP codes off the map.
 
-The 2026 data comes from the Census Bureau's Gazetteer files, its TIGER/Line boundaries and its 2020 files
-that match ZIP code areas to states and counties.
+For example, the White House has ZIP code `20500`. A lookup for `20500` returns no rows.
 
-The states and counties are still those of 2020. So if you look up a ZIP code in Connecticut, you'll get
-Connecticut's old counties.
+The data covers all 50 states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa
+and the Northern Mariana Islands.
 
-Our public [GitHub workflow](https://github.com/BlueRival/zipcodekit/actions/workflows/data.yml) builds and signs the files and publishes them in a
-[GitHub release](https://github.com/BlueRival/zipcodekit/releases/tag/data-2026). Zipcode Kit checks each file against its published checksum before loading it.
+Zipcode Kit doesn't include city names or street addresses. It can't turn a street address into coordinates.
+
+The coordinates and areas come from the Census Bureau's 2026 Gazetteer files and TIGER/Line boundaries.
+The files that match ZIP code areas to states and counties are from 2020.
+
+Connecticut replaced its counties with other areas for statistical purposes.
+Zipcode Kit still lists the counties Connecticut used before that change.
+
+Our public [GitHub workflow](https://github.com/BlueRival/zipcodekit/actions/workflows/data.yml)
+builds and signs the files. It publishes them in a
+[GitHub release](https://github.com/BlueRival/zipcodekit/releases/tag/data-2026).
+Zipcode Kit checks each file against its published checksum before loading it.
 
 ## Writing a connector for another database
 
@@ -232,12 +459,13 @@ The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your
 
 ## Contribute
 
-[CONTRIBUTING.md](https://github.com/BlueRival/zipcodekit/blob/main/CONTRIBUTING.md) covers how to build and test
-zipcodekit, how to open a pull request, who may merge it and how we release a change.
+[CONTRIBUTING.md](https://github.com/BlueRival/zipcodekit/blob/main/CONTRIBUTING.md) covers how to build
+and test zipcodekit, how to open a pull request, who may merge it and how we release a change.
 
 ## Security
 
-Report a vulnerability privately as described in [SECURITY.md](https://github.com/BlueRival/zipcodekit/blob/main/SECURITY.md).
+Report a vulnerability privately as described in
+[SECURITY.md](https://github.com/BlueRival/zipcodekit/blob/main/SECURITY.md).
 
 ## License
 

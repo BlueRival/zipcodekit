@@ -2,6 +2,8 @@
 
 If you want to fill in the county on a delivery form, look up the customer's ZIP code in `zipcodekit_counties`. You may get more than one row. Of the 33,791 ZIP codes in the Census Bureau's 2026 data, 10,186 cross county lines.
 
+If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
+
 Zipcode Kit gives you a row for each county so you can let the customer choose. The state and county records come from 2020.
 
 ## Install Zipcode Kit and load the tables

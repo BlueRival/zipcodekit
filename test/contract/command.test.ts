@@ -319,7 +319,8 @@ const documented = (file: string): readonly string[] =>
 
 describe('the documentation', () => {
   it.each([
-    ['README.md', 6],
+    ['README.md', 7],
+    ['site/pages/zip-codes/page.md', 1],
     ['site/pages/overview/examples/loading.md', 2],
     ['site/pages/postgres/page.md', 2],
     ['site/pages/mongodb/page.md', 2],

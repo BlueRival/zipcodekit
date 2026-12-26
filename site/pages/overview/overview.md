@@ -1,20 +1,32 @@
 ## How Zipcode Kit Works {#points}
 
-### Look up US ZIP codes in your own database
+### What is a ZIP code?
 
-Zipcode Kit loads US ZIP code data into the database your app already uses. When someone enters a ZIP code on a form, your app can look up every county that ZIP code covers.
+A ZIP code is a five-digit US postal code. The US Postal Service uses [ZIP codes](/oss/zipcodekit/zip-codes) to sort and deliver mail. In `Denver, CO 80203`, the ZIP code is `80203`. Zipcode Kit loads ZIP codes into your own database.
+
+### Find stores near a customer
+
+Look up the customer's ZIP code in `points`. You'll get a point near the middle of the ZIP code area. Search for stores near that point. Two customers in the same ZIP code get the same distances to each store.
+
+### Fill in the state and county on a form
+
+US states are divided into counties for local government. Look up the ZIP code in `states` and `counties`. For `80203`, fill in Colorado and Denver County. For `80002`, let the person choose between Jefferson County and Adams County.
+
+### Find the ZIP code for a phone's location
+
+The `boundaries` data gives you the outline of each ZIP code area. Find the area that contains the phone's location. The nearest point in `points` can belong to a neighboring ZIP code.
 
 ### Install the connector for your database
 
 You can load ZIP codes into PostgreSQL with PostGIS, MySQL 8.0.26 or newer, MongoDB or Elasticsearch 9. Install `zipcodekit` and your database's connector. For PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
 
-### Load the data with one command
+### Load ZIP codes into your database
 
 Set the environment variable `ZIPCODEKIT_URL` to your database address. Use `--to` to tell Zipcode Kit which connector to use. For PostgreSQL, run `npx zipcodekit load --to postgres`.
 
-### What the load command does
+### Include the outlines of ZIP code areas
 
-Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
+Zipcode Kit loads `points`, `states` and `counties` by default. To add the 326 MB file with the outlines of ZIP code areas, use `--include points,states,counties,boundaries`.
 
 ### Choose where the data goes
 
@@ -24,26 +36,22 @@ Use `--database` to choose a database in PostgreSQL, MySQL or MongoDB. In Postgr
 
 Run `plan` with the same options you chose for `load`. For example, `npx zipcodekit plan --to postgres` shows which tables Zipcode Kit would create or update in PostgreSQL. The `plan` command leaves your database unchanged.
 
-### Choose whether to include ZIP code boundaries
+### What the load command does
 
-Zipcode Kit loads `points`, `states` and `counties` by default. The states and counties are the ones the Census Bureau used in 2020. To add the shape of each ZIP code area, use `--include points,states,counties,boundaries`.
-
-### One ZIP code can cover several counties or states
-
-The US Census Bureau's 2026 data covers 33,791 ZIP codes. Of those, 137 are in more than one state. In all, 10,186 ZIP codes are in more than one county.
+Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
 
 ### Update ZIP codes while your app runs
 
-Your app keeps reading the old data while Zipcode Kit loads the new data. PostgreSQL, MySQL and Elasticsearch switch to the new data all at once. MongoDB switches one collection at a time.
+Your app reads the old data until the new data is ready. If you stop a load early, run the same command again. PostgreSQL, MySQL and Elasticsearch switch all parts at once. MongoDB switches one collection at a time.
 
-### What happens if you stop a load
+### Keep all five digits as text
 
-If you stop a load halfway through, your app can still read the old data. Run the same command again to finish the update.
+If you store Boston's `02108` as a number, it becomes `2108`. The lookup then fails. If someone enters a longer ZIP code called ZIP+4, such as `80203-1234`, look up only the first five digits.
 
-### Find nearby ZIP codes or the area that contains a point
+### Why a ZIP code can match several states or counties
 
-For nearby searches, your app uses the coordinates in `points` to measure the distance to one point per ZIP code. The nearest point can belong to a neighboring ZIP code. Use `boundaries` to find which area contains your location.
+The US Postal Service assigns ZIP codes for mail delivery. Of the 33,791 ZIP codes in the US Census Bureau's 2026 data, 137 cross state lines. In all, 10,186 cross county lines. The state and county records come from 2020.
 
-### Why some ZIP codes are missing
+### Why a valid ZIP code can be missing
 
-Zipcode Kit uses the ZIP code areas the US Census Bureau draws on a map. The Census Bureau leaves out ZIP codes that don't cover an area. Some of those ZIP codes serve only PO boxes or a single large organization.
+Zipcode Kit uses the US Census Bureau's estimate of the area each ZIP code covers. The map can omit codes for a single organization or rented mailboxes at a post office. Don't reject an address just because a lookup fails.
