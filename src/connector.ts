@@ -1,5 +1,5 @@
 // The one interface between the command and a database. The command knows no database: it finds
-// the package @zipcodekit/<name>, calls its connect(), and uses what it gets through this
+// the entry @zipcodekit/<name>/connector, calls its connect(), and uses what it gets through this
 // interface only. A connector owns everything in its database: tables, types, indexes,
 // mappings and migrations.
 
@@ -64,7 +64,7 @@ export interface Connector {
 }
 
 /**
- * What the package of a connector exports as `connect`. Two destinations never touch each
+ * What the entry `connector` of a package exports as `connect`. Two destinations never touch each
  * other's data, also when they are in one database.
  */
 export type Connect = (
