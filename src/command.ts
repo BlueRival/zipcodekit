@@ -24,15 +24,16 @@ Commands:
          It leaves your database unchanged.
 
 Options:
-  --to <connector>    Choose postgres, mongodb, mysql or elasticsearch.
+  --to <connector>    Choose postgres, mongodb, mysql, mariadb,
+                      elasticsearch or opensearch.
                       Install its connector, such as @zipcodekit/postgres.
   --include <parts>   Separate the parts you want with commas.
                       The default is points,states,counties.
                       To load all four, use points,states,counties,boundaries.
   --database <name>   Choose a database without changing ZIPCODEKIT_URL.
-                      PostgreSQL and MySQL need an existing database.
+                      PostgreSQL, MySQL and MariaDB need an existing database.
                       MongoDB creates the database if needed.
-                      Elasticsearch has no databases.
+                      Elasticsearch and OpenSearch reject --database.
   --schema <name>     Choose a PostgreSQL schema for the tables.
                       Zipcode Kit creates the schema if needed.
   --tables <names>    Name tables, collections or index aliases with part=name.

@@ -190,4 +190,8 @@ The coordinates and areas come from the Census Bureau's 2026 data. The state and
 
 [MySQL](/oss/zipcodekit/mysql)
 
+[MariaDB](/oss/zipcodekit/mariadb)
+
 [Elasticsearch](/oss/zipcodekit/elasticsearch)
+
+[OpenSearch](/oss/zipcodekit/opensearch)

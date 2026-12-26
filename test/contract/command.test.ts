@@ -326,6 +326,8 @@ describe('the documentation', () => {
     ['site/pages/mongodb/page.md', 2],
     ['site/pages/mysql/page.md', 2],
     ['site/pages/elasticsearch/page.md', 2],
+    ['site/pages/mariadb/page.md', 2],
+    ['site/pages/opensearch/page.md', 2],
   ])('shows only lines that work, in %s', async (file, count) => {
     const lines = documented(file);
     assert.equal(lines.length, count);
