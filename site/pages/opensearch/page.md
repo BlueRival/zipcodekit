@@ -1,6 +1,6 @@
 ## Find ZIP codes near a point on a map
 
-Someone clicks a map to see which ZIP codes are nearby. Your app sends the longitude and latitude of the click to OpenSearch. OpenSearch can list the ZIP codes in order of distance from that point.
+Someone clicks a map to see which ZIP codes are nearby. Pass the longitude and latitude of the click to `near()`. The client lists ZIP codes in order of distance from that point.
 
 If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
 
@@ -17,6 +17,8 @@ npm install zipcodekit @zipcodekit/opensearch
 export ZIPCODEKIT_URL='https://user:password@localhost:9200'
 npx zipcodekit load --to opensearch
 ```
+
+A machine that only runs your Node.js app needs only `@zipcodekit/opensearch`.
 
 Zipcode Kit builds the new indexes while your app searches the old ones. When the new indexes are ready, Zipcode Kit switches all their aliases at once. Each search sees one version of the data.
 
@@ -35,33 +37,22 @@ Start each alias with a lowercase letter. Use only lowercase letters, digits, un
 
 To preview an update, replace `load` with `plan`. Use the same aliases for each load. If you change them, the old aliases still point to the old data.
 
+If you chose the aliases above, pass `tables: { points: 'zip-points', states: 'zip-states' }` to `openClient()`.
+
 ## Find ZIP codes within 5 kilometers
 
-The connector includes the `@opensearch-project/opensearch` client. Run the example in the shell where you set `ZIPCODEKIT_URL`. If you chose `zip-points` as your alias, use it in place of `zipcodekit-points`.
+Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
-The `geo_distance` query finds ZIP code points within 5,000 meters of the map coordinates. The `_geo_distance` sort puts the nearest point first.
+```javascript Example of a search near a point
+import { openClient } from '@zipcodekit/opensearch';
 
-```javascript List nearby ZIP codes in order of distance
-import { Client } from '@opensearch-project/opensearch';
-
-const client = new Client({ node: process.env.ZIPCODEKIT_URL });
-const point = { lon: -104.98, lat: 39.74 };
+const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
 
 try {
-  const result = await client.search({
-    index: 'zipcodekit-points',
-    body: {
-      size: 10000,
-      query: { geo_distance: { distance: '5000m', point } },
-      sort: { _geo_distance: { point } },
-    },
-  });
-
-  for (const hit of result.body.hits.hits) {
-    console.log(hit._source.zip);
-  }
+  const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+  console.log(nearby.map(({ zip }) => zip));
 } finally {
-  await client.close();
+  await zips.close();
 }
 ```
 
@@ -71,4 +62,6 @@ The nearest ZIP code point can be across the street in another ZIP code. To find
 
 Add `--include points,states,counties,boundaries` to the load command. Zipcode Kit downloads 326 MB of boundaries. The default alias for the boundary index is `zipcodekit-boundaries`.
 
-Use a `geo_shape` query with the `intersects` relation. The [OpenSearch connector README](https://github.com/BlueRival/zipcodekit-opensearch-connector/blob/main/README.md) shows the full query and the fields in each index.
+Inside the `try` block above, call `await zips.containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area that contains the point.
+
+The [OpenSearch connector README](https://github.com/BlueRival/zipcodekit-opensearch-connector/blob/main/README.md) has query examples and lists the fields in each index.

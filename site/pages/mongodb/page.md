@@ -1,6 +1,6 @@
 ## Look up a ZIP code in MongoDB
 
-If someone enters a ZIP code in your store finder, you can look up the longitude and latitude in `zipcodekit_points`. Use those coordinates as the starting point for your search.
+If someone enters a ZIP code in your store finder, call `find()` to look up its longitude and latitude. Use those coordinates as the starting point for your search.
 
 If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
 
@@ -17,6 +17,8 @@ npm install zipcodekit @zipcodekit/mongodb
 export ZIPCODEKIT_URL='mongodb://user:password@localhost:27017/mydatabase'
 npx zipcodekit load --to mongodb
 ```
+
+A machine that only runs your Node.js app needs only `@zipcodekit/mongodb`.
 
 By default, `npx zipcodekit load --to mongodb` loads points, states and counties. In this example, MongoDB stores the three collections in `mydatabase`.
 
@@ -37,44 +39,31 @@ MongoDB stores the coordinates in `zip_points` and the states in `zip_states`. T
 
 Use the same options with `plan` to preview the changes. Use them again with `load` to update the same collections. If you choose new names, Zipcode Kit leaves the old collections alone.
 
+If you used the `maps` example, pass `database: 'maps'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `openClient()`.
+
 ## Find ZIP codes within 5 kilometers
 
-The connector includes the `mongodb` driver. Run the example in the shell where you set `ZIPCODEKIT_URL`.
-
-If you loaded the coordinates into `zip_points` in the `maps` database, replace `client.db().collection('zipcodekit_points')` with `client.db('maps').collection('zip_points')`.
-
-Give `$nearSphere` the longitude first and the latitude second. Here, `$maxDistance` limits the search to 5,000 meters. MongoDB returns the ZIP codes in order of distance, nearest first.
+Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { MongoClient } from 'mongodb';
+import { openClient } from '@zipcodekit/mongodb';
 
-const client = new MongoClient(process.env.ZIPCODEKIT_URL);
+const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
+
 try {
-  await client.connect();
-  const points = client.db().collection('zipcodekit_points');
-  const matches = await points
-    .find({
-      point: {
-        $nearSphere: {
-          $geometry: { type: 'Point', coordinates: [-104.98, 39.74] },
-          $maxDistance: 5000,
-        },
-      },
-    })
-    .toArray();
-
-  for (const { zip } of matches) {
-    console.log(zip);
-  }
+  const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+  console.log(nearby.map(({ zip }) => zip));
 } finally {
-  await client.close();
+  await zips.close();
 }
 ```
 
 ## Which ZIP code contains a point?
 
-The first result from `$nearSphere` can be a neighboring ZIP code. To check which area contains your location, use the US Census Bureau's estimates of ZIP code boundaries.
+The nearest point can belong to a neighboring ZIP code. To check which area contains your location, use the US Census Bureau's estimates of ZIP code boundaries.
 
 Add `--include points,states,counties,boundaries` to your load command. Zipcode Kit downloads the 326 MB boundary file. By default, the shapes go into `zipcodekit_boundaries`.
 
-Use `$geoIntersects` to find the shape that contains your point. The [MongoDB connector README](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md) has the full query and the fields in each collection.
+Inside the `try` block above, call `await zips.containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area that contains the point.
+
+The [MongoDB connector README](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md) has query examples and lists the fields in each collection.

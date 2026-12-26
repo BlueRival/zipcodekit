@@ -12,7 +12,17 @@ first_released: 2026
 requirements:
   Node.js: 22 or newer
 license: MIT
-pages: [zip-codes, postgres, mongodb, mysql, mariadb, elasticsearch, opensearch]
+pages:
+  [
+    zip-codes,
+    client,
+    postgres,
+    mongodb,
+    mysql,
+    mariadb,
+    elasticsearch,
+    opensearch,
+  ]
 needs_package: true
 packages:
   - package: '@zipcodekit/postgres'

@@ -1,6 +1,6 @@
 ## Search ZIP codes by location, state or county
 
-If a shopper enters a ZIP code in your store finder, look up the ZIP code in `zipcodekit-points`. You can use the longitude and latitude as the starting point for the store search.
+If a shopper enters a ZIP code in your store finder, call `find()` to look up its longitude and latitude. You can use those coordinates as the starting point for the store search.
 
 If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
 
@@ -20,6 +20,8 @@ export ZIPCODEKIT_URL='https://user:password@localhost:9200'
 npx zipcodekit load --to elasticsearch
 ```
 
+A machine that only runs your Node.js app needs only `@zipcodekit/elasticsearch`.
+
 ## Choose the index aliases your app searches
 
 With `--tables`, you can choose an alias for each Elasticsearch index. For example, you can search for ZIP code coordinates through `zip-points` and look up states through `zip-states`.
@@ -33,31 +35,22 @@ The counties keep their default alias, `zipcodekit-counties`. Start each alias w
 
 Use the same options with `plan` to preview the changes. Use the same aliases each time you run `load`. If you choose new aliases, the old ones still point to the old data.
 
+If you chose the aliases above, pass `tables: { points: 'zip-points', states: 'zip-states' }` to `openClient()`.
+
 ## Find ZIP codes within 5 kilometers
 
-The connector includes the `@elastic/elasticsearch` client. Run the example in the shell where you set `ZIPCODEKIT_URL`. If you named the alias `zip-points`, replace `zipcodekit-points` with `zip-points` in the search.
-
-The `geo_distance` query finds ZIP code points within 5,000 meters of the coordinates you supply. Sorting by `_geo_distance` puts the closest ZIP codes first.
+Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { Client } from '@elastic/elasticsearch';
+import { openClient } from '@zipcodekit/elasticsearch';
 
-const client = new Client({ node: process.env.ZIPCODEKIT_URL });
-const point = { lon: -104.98, lat: 39.74 };
+const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
 
 try {
-  const result = await client.search({
-    index: 'zipcodekit-points',
-    size: 10000,
-    query: { geo_distance: { distance: '5000m', point } },
-    sort: { _geo_distance: { point } },
-  });
-
-  for (const hit of result.hits.hits) {
-    console.log(hit._source.zip);
-  }
+  const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+  console.log(nearby.map(({ zip }) => zip));
 } finally {
-  await client.close();
+  await zips.close();
 }
 ```
 
@@ -67,4 +60,6 @@ The nearest point can belong to a neighboring ZIP code. To find the area that co
 
 Add `--include points,states,counties,boundaries` to your load command. Zipcode Kit downloads the 326 MB boundary file. The default alias for the shapes is `zipcodekit-boundaries`.
 
-Use a `geo_shape` query with the `intersects` relation. The [Elasticsearch connector README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has the full query and the fields in each index.
+Inside the `try` block above, call `await zips.containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area that contains the point.
+
+The [Elasticsearch connector README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has query examples and lists the fields in each index.

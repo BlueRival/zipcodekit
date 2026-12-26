@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: App client
+title: The Zipcode Kit app client - BlueRival
+description: Look up US ZIP codes, find nearby ZIP codes or fill in a form with the Zipcode Kit client for Node.js.
+hero:
+  title: Look Up ZIP Codes in Your App
+  lead: Starting in version 0.3, each Zipcode Kit database package has a client for Node.js. Your app can call it to look up ZIP codes in your database.
