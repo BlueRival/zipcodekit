@@ -2,6 +2,8 @@
 
 When someone enters a ZIP code on your form, look up the ZIP code in `zipcodekit.counties`. If the query returns one row, you can fill in the county. If you get more than one, you can let the person choose.
 
+If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
+
 The US Census Bureau's 2026 ZIP code data includes 10,186 ZIP codes that cross county lines. The state and county records come from 2020.
 
 ## Install Zipcode Kit and load the tables

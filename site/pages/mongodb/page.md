@@ -2,6 +2,8 @@
 
 If someone enters a ZIP code in your store finder, you can look up the longitude and latitude in `zipcodekit_points`. Use those coordinates as the starting point for your search.
 
+If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
+
 By default, Zipcode Kit puts one document per ZIP code in `zipcodekit_points`. You'll find the states and counties for the same ZIP code in `zipcodekit_states` and `zipcodekit_counties`.
 
 ## Install Zipcode Kit and load the collections
@@ -19,6 +21,8 @@ npx zipcodekit load --to mongodb
 By default, `npx zipcodekit load --to mongodb` loads points, states and counties. In this example, MongoDB stores the three collections in `mydatabase`.
 
 Your app reads the old data until the new collections are ready. MongoDB replaces one collection at a time, so a query can see new points and old counties. A reload removes any indexes you added yourself.
+
+A query that's running when MongoDB replaces its collection can fail. If the query fails, your app has to run it again from the start.
 
 ## Choose the database and collection names
 

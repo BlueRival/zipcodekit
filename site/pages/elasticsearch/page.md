@@ -2,6 +2,8 @@
 
 If a shopper enters a ZIP code in your store finder, look up the ZIP code in `zipcodekit-points`. You can use the longitude and latitude as the starting point for the store search.
 
+If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
+
 [Zipcode Kit](/oss/zipcodekit) creates an alias for each index. By default, your app can search `zipcodekit-points`, `zipcodekit-states` and `zipcodekit-counties`. A ZIP code that crosses a county line has a document for each county.
 
 During an update, the aliases still point to the old indexes. When Zipcode Kit finishes building the new indexes, it switches all the aliases at once. Your app keeps using the same names.

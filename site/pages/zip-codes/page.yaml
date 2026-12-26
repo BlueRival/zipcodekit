@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: ZIP codes
+title: How US ZIP Codes Work - Zipcode Kit - BlueRival
+description: Learn why a US ZIP code can have two counties or no match at all. Use Zipcode Kit to find nearby stores, fill in a form or look up a ZIP code from a phone's location.
+hero:
+  title: How US ZIP Codes Work
+  lead: A ZIP code is the five-digit postal code at the end of a US address. A customer can give your store finder a ZIP code instead of a whole address. Zipcode Kit loads the data you need for the search into your database.
