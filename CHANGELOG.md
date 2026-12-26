@@ -1,5 +1,9 @@
 # Change log
 
+## 0.2.6 - 2026-12-26
+
+- Changed: The README explains what a ZIP code is, shows three common uses with queries and answers, and says how to get newer data.
+
 ## 0.2.5 - 2026-12-25
 
 - Internal: The menu of the website shows the name Zipcode Kit.
