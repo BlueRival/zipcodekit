@@ -10,7 +10,7 @@ During an update, the aliases still point to the old indexes. When Zipcode Kit f
 
 ## Install Zipcode Kit and load the indexes
 
-You'll need Elasticsearch 9 and Node.js 22 or later. Zipcode Kit doesn't support OpenSearch.
+You'll need Elasticsearch 9 and Node.js 22 or later. If you use OpenSearch, install the [OpenSearch connector](/oss/zipcodekit/opensearch).
 
 Install `zipcodekit` and `@zipcodekit/elasticsearch`. Set `ZIPCODEKIT_URL` to your Elasticsearch address with your username and password. The `--to elasticsearch` option selects the Elasticsearch connector.
 

@@ -20,9 +20,9 @@ npx zipcodekit load --to mariadb
 
 ## What happens to searches during an update?
 
-Your app can read the old data while Zipcode Kit prepares new rows. Zipcode Kit then locks the tables you're updating. Searches on those tables wait while MariaDB writes the rows in one transaction. No search gets a mix of old and new data.
+Your app can read the old data while Zipcode Kit prepares new rows. Zipcode Kit then locks the tables you're updating. Searches on those tables wait while MariaDB writes the rows that changed in one transaction. No search gets a mix of old and new data.
 
-We tested the default tables on a laptop with every row changed. The longest wait for a search was 0.7 seconds. When we loaded all boundaries and every boundary had changed, the longest wait was 10 seconds.
+How long a search waits depends on how much changed. In our laptop tests, the longest wait was less than 0.01 seconds when nothing changed. It was 0.5 seconds when every row in the default tables changed, and 7.5 seconds when every boundary changed.
 
 Zipcode Kit updates the tables in place, so your views and foreign keys keep working.
 

@@ -230,7 +230,7 @@ the live data stays as it was. You can run the same load again and get the same 
 PostgreSQL, MySQL, MariaDB, Elasticsearch and OpenSearch switch all parts to the new data in one step.
 
 In MariaDB, searches in the tables being updated wait while Zipcode Kit replaces the rows.
-In our test with the default parts, the longest wait was 0.7 seconds.
+In our test with the default parts and a change to every row, the longest wait was 0.5 seconds.
 
 MongoDB switches collections one after another within milliseconds. During the switch, your app can read
 new data from one collection and old data from another.
