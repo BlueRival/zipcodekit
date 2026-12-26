@@ -1,7 +1,7 @@
 schema: 2
 type: content
 label: MySQL
-title: The MySQL connector for zipcodekit - BlueRival
+title: The MySQL connector for Zipcode Kit - BlueRival
 description: Load 33,791 US ZIP codes into MySQL with Zipcode Kit. Look up counties, search by distance or find the ZIP code area that contains a point.
 hero:
   title: Load US ZIP Codes into MySQL

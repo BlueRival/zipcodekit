@@ -1,7 +1,7 @@
 schema: 2
 type: content
 label: OpenSearch
-title: The OpenSearch connector for zipcodekit - BlueRival
+title: The OpenSearch connector for Zipcode Kit - BlueRival
 description: Load US ZIP codes into OpenSearch with Zipcode Kit. Find nearby ZIP codes or look up the ZIP code area that contains a point on a map.
 hero:
   title: Load US ZIP Codes into OpenSearch

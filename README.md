@@ -1,6 +1,6 @@
-# zipcodekit
+# Zipcode Kit
 
-<img src="https://bluerival.com/oss/zipcodekit/_assets/_mascot/icon_center_300.png" alt="The zipcodekit homing pigeon" width="180" align="right">
+<img src="https://bluerival.com/oss/zipcodekit/_assets/_mascot/icon_center_300.png" alt="The Zipcode Kit homing pigeon" width="180" align="right">
 
 [![Release](https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/zipcodekit/actions/workflows/release.yml)
 [![codecov](https://codecov.io/gh/BlueRival/zipcodekit/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/zipcodekit)
@@ -467,7 +467,7 @@ The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your
 ## Contribute
 
 [CONTRIBUTING.md](https://github.com/BlueRival/zipcodekit/blob/main/CONTRIBUTING.md) covers how to build
-and test zipcodekit, how to open a pull request, who may merge it and how we release a change.
+and test Zipcode Kit, how to open a pull request, who may merge it and how we release a change.
 
 ## Security
 

@@ -1,6 +1,6 @@
 # Code of conduct
 
-This applies to everyone who takes part in zipcodekit: in issues, pull requests, reviews and comments.
+This applies to everyone who takes part in Zipcode Kit: in issues, pull requests, reviews and comments.
 
 ## Expected
 

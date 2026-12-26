@@ -1,3 +1,7 @@
+## 0.2.8 - 2026-12-26
+
+- Changed: The documentation and the website write the project's name as Zipcode Kit.
+
 ## 0.2.7 - 2026-12-26
 
 - Added: The documentation and the help of the command cover the connectors for OpenSearch and MariaDB.

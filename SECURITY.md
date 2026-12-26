@@ -6,7 +6,7 @@ Do not open a public issue for a vulnerability.
 
 Report it privately through GitHub: https://github.com/BlueRival/zipcodekit/security/advisories/new
 (the **Security** tab of the repository, then **Report a vulnerability**). Include the version of
-zipcodekit and of Node.js, what goes wrong, and, if you can, the steps to reproduce it.
+Zipcode Kit and of Node.js, what goes wrong, and, if you can, the steps to reproduce it.
 
 ## What happens next
 

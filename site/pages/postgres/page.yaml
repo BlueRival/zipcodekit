@@ -1,7 +1,7 @@
 schema: 2
 type: content
 label: PostgreSQL
-title: The PostgreSQL connector for zipcodekit - BlueRival
+title: The PostgreSQL connector for Zipcode Kit - BlueRival
 description: Load 33,791 US ZIP codes into PostgreSQL with Zipcode Kit. Use PostGIS to find nearby ZIP codes or the ZIP code area that contains a point.
 hero:
   title: Load US ZIP Codes into PostgreSQL
