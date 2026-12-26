@@ -1,5 +1,9 @@
 # Change log
 
+## 0.2.7 - 2026-12-26
+
+- Added: The documentation and the help of the command cover the connectors for OpenSearch and MariaDB.
+
 ## 0.2.6 - 2026-12-26
 
 - Changed: The README explains what a ZIP code is, shows three common uses with queries and answers, and says how to get newer data.

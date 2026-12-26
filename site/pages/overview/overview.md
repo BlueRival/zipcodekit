@@ -18,7 +18,7 @@ The `boundaries` data gives you the outline of each ZIP code area. Find the area
 
 ### Install the connector for your database
 
-You can load ZIP codes into PostgreSQL with PostGIS, MySQL 8.0.26 or newer, MongoDB or Elasticsearch 9. Install `zipcodekit` and your database's connector. For PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
+Install `zipcodekit` and a connector for PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch 3 or 2.x from 2.19. For PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
 
 ### Load ZIP codes into your database
 
@@ -30,7 +30,7 @@ Zipcode Kit loads `points`, `states` and `counties` by default. To add the 326 M
 
 ### Choose where the data goes
 
-Use `--database` to choose a database in PostgreSQL, MySQL or MongoDB. In PostgreSQL, you can also choose the schema with `--schema`. Use `--tables` to name your tables, collections or index aliases.
+Use `--database` to choose a database in PostgreSQL, MongoDB, MySQL or MariaDB. In PostgreSQL, you can also choose the schema with `--schema`. Use `--tables` to name your tables, collections or index aliases.
 
 ### Preview the changes before you load the data
 
@@ -42,7 +42,7 @@ Zipcode Kit sets up the tables, collections or indexes your database needs. Then
 
 ### Update ZIP codes while your app runs
 
-Your app reads the old data until the new data is ready. If you stop a load early, run the same command again. PostgreSQL, MySQL and Elasticsearch switch all parts at once. MongoDB switches one collection at a time.
+Your app reads the old data until the new data is ready. If you stop a load early, run the same command again. PostgreSQL, MySQL, MariaDB, Elasticsearch and OpenSearch switch all parts at once. MongoDB switches one collection at a time.
 
 ### Keep all five digits as text
 

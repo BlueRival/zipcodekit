@@ -8,7 +8,7 @@ Zipcode Kit gives you a row for each county so you can let the customer choose. 
 
 ## Install Zipcode Kit and load the tables
 
-You'll need MySQL 8.0.26 or later and Node.js 22 or later. Zipcode Kit doesn't support MariaDB.
+You'll need MySQL 8.0.26 or later and Node.js 22 or later. If you use MariaDB, install the [MariaDB connector](/oss/zipcodekit/mariadb).
 
 Install `zipcodekit` and `@zipcodekit/mysql`. Set `ZIPCODEKIT_URL` to your MySQL address. Keep `?ssl={}` at the end of the address so the driver encrypts the connection and checks the server's certificate.
 
