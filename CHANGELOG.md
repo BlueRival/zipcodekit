@@ -1,5 +1,9 @@
 # Change log
 
+## 0.3.0 - 2026-12-27
+
+- Changed: zipcodekit loads the connector from the entry `connector` of a database package. Update zipcodekit and your `@zipcodekit/<database>` package together.
+
 ## 0.2.8 - 2026-12-26
 
 - Changed: The documentation and the website write the project's name as Zipcode Kit.
