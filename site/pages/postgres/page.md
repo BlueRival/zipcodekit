@@ -37,16 +37,16 @@ npx zipcodekit load --to postgres --database maps --schema geo \
 
 The states go into `geo.zip_states`. The counties keep their default name, `geo.zipcodekit_counties`. Use the same options with `plan` to preview the changes. Use them again with `load` to update the same tables.
 
-If you used the `maps` example, pass `database: 'maps'`, `schema: 'geo'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `openClient()`.
+If you used the `maps` example, pass `database: 'maps'`, `schema: 'geo'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `connect()`.
 
 ## Find ZIP codes within 5 kilometers
 
 Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
-const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
+const zips = await connect({ url: process.env.ZIPCODEKIT_URL });
 
 try {
   const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);

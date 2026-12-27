@@ -26,7 +26,7 @@ Set the environment variable `ZIPCODEKIT_URL` to your database address. Use `--t
 
 ### Look up ZIP codes in your app
 
-Starting in version 0.3, each database package has an [app client](/oss/zipcodekit/client) for Node.js. Call `openClient()` with your database address to look up ZIP codes without writing queries.
+Starting in version 0.3, each database package has an [app client](/oss/zipcodekit/client) for Node.js. Call `connect()` with your database address to look up ZIP codes without writing queries.
 
 ### Include the outlines of ZIP code areas
 

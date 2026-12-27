@@ -37,16 +37,16 @@ Start each alias with a lowercase letter. Use only lowercase letters, digits, un
 
 To preview an update, replace `load` with `plan`. Use the same aliases for each load. If you change them, the old aliases still point to the old data.
 
-If you chose the aliases above, pass `tables: { points: 'zip-points', states: 'zip-states' }` to `openClient()`.
+If you chose the aliases above, pass `tables: { points: 'zip-points', states: 'zip-states' }` to `connect()`.
 
 ## Find ZIP codes within 5 kilometers
 
 Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { openClient } from '@zipcodekit/opensearch';
+import { connect } from '@zipcodekit/opensearch';
 
-const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
+const zips = await connect({ url: process.env.ZIPCODEKIT_URL });
 
 try {
   const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);

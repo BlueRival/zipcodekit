@@ -64,5 +64,6 @@
   "outside": ["sonarcloud", "socket"],
   "testTimeMinutes": 6,
   "releaseTimeMinutes": 6,
-  "tell": ["website"]
+  "tell": ["website"],
+  "nightly": ["node .github/scripts/same-line.mts"]
 }

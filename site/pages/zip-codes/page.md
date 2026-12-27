@@ -41,10 +41,10 @@ Two coordinates tell you where the point is. Longitude (`lon`) measures how far 
 The lookup examples use the PostgreSQL client, named `zips`. Every database package has the same [app client](/oss/zipcodekit/client). To try the later lookups, put them inside the `try` block before `zips` closes.
 
 ```javascript The point for 80203
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
-const zips = await openClient({ url });
+const zips = await connect({ url });
 
 try {
   console.log(await zips.find('80203'));

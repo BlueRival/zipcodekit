@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.0 - 2026-12-27
+
+- Changed: Version 0.4 goes with version 0.4 of the `@zipcodekit/<database>` packages, where `openClient()` is now called `connect()`. The `zipcodekit` command works as before. All Zipcode Kit packages share one minor version, so this one moves with them.
+
 ## 0.3.1 - 2026-12-27
 
 - Added: The documentation covers the client that looks up ZIP codes without a query.

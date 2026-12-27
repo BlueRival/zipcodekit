@@ -2,13 +2,13 @@
 
 Install the package for your database where your app runs. For PostgreSQL, run `npm install @zipcodekit/postgres` and follow the [PostgreSQL load instructions](/oss/zipcodekit/postgres). The database user your app connects as only needs permission to read the ZIP code data.
 
-Pass your database address to `openClient()`. Pass the ZIP code as text so you keep all five digits, including any zero at the start. The [guide to US ZIP codes](/oss/zipcodekit/zip-codes) explains what you can look up.
+Pass your database address to `connect()`. Pass the ZIP code as text so you keep all five digits, including any zero at the start. The [guide to US ZIP codes](/oss/zipcodekit/zip-codes) explains what you can look up.
 
 ```javascript Look up the point for 80203
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
-const zips = await openClient({ url });
+const zips = await connect({ url });
 
 try {
   console.log(await zips.find('80203'));
@@ -62,10 +62,10 @@ Call `containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area at tho
 If a lookup needs a part you haven't loaded, it fails with a `ClientError` whose `code` is `not_loaded`. The message gives you the command to load the part. After the load, call the method again on the same client. Your app can keep running.
 
 ```javascript Catch a missing part
-import { ClientError, openClient } from '@zipcodekit/postgres';
+import { ClientError, connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
-const zips = await openClient({ url });
+const zips = await connect({ url });
 
 try {
   console.log(await zips.containing({ lon: -104.98, lat: 39.74 }));
@@ -82,7 +82,7 @@ try {
 
 ## Use the names you chose for the load
 
-Pass the same names to `openClient()` that you chose when you loaded the data.
+Pass the same names to `connect()` that you chose when you loaded the data.
 
 | Load option  | Client option | Where to use it                                                                                    |
 | ------------ | ------------- | -------------------------------------------------------------------------------------------------- |
@@ -97,13 +97,13 @@ In MongoDB, `tables` names collections, which are groups of documents. In Elasti
 All six database packages have the same client. To move from PostgreSQL to MongoDB, change the import and the address. Use the names you chose for the new load if you set any.
 
 ```javascript Before, with PostgreSQL
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
 ```
 
 ```javascript After, with MongoDB
-import { openClient } from '@zipcodekit/mongodb';
+import { connect } from '@zipcodekit/mongodb';
 
 const url = 'mongodb://user:password@localhost:27017/mydatabase';
 ```
@@ -112,7 +112,7 @@ The lookup methods give the same answers across databases. Very close to a bound
 
 ## Use versions that work together
 
-On the machine that loads the data, match the first two version numbers of `zipcodekit` and the database package. For example, use `0.3.x` of both.
+On the machine that loads the data, match the first two version numbers of `zipcodekit` and the database package. For example, use `0.4.x` of both.
 
 The app only needs the database package. It can use an older package with the same first version number as the one that loaded the data, as long as it has the client. It can also use a newer package.
 
