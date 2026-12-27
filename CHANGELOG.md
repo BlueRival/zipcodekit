@@ -1,5 +1,9 @@
 # Change log
 
+## 0.3.1 - 2026-12-27
+
+- Added: The documentation covers the client that looks up ZIP codes without a query.
+
 ## 0.3.0 - 2026-12-27
 
 - Changed: zipcodekit loads the connector from the entry `connector` of a database package. Update zipcodekit and your `@zipcodekit/<database>` package together.
