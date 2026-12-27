@@ -1,3 +1,7 @@
+## 0.4.1 - 2026-12-27
+
+- Internal: Coverage has a floor of 90 percent, and the number of tests is not recorded.
+
 ## 0.4.0 - 2026-12-27
 
 - Changed: Version 0.4 goes with version 0.4 of the `@zipcodekit/<database>` packages, where `openClient()` is now called `connect()`. The `zipcodekit` command works as before. All Zipcode Kit packages share one minor version, so this one moves with them.
