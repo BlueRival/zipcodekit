@@ -1,15 +1,88 @@
 ## Open the client and look up a ZIP code
 
-Install the package for your database where your app runs. For PostgreSQL, run `npm install @zipcodekit/postgres` and follow the [PostgreSQL load instructions](/oss/zipcodekit/postgres). The database user your app connects as only needs permission to read the ZIP code data.
+Install the package for your selected database where your app runs. Load the data first using the [database setup instructions](/oss/zipcodekit/databases). The database user your app connects as only needs permission to read the ZIP code data.
 
 Pass your database address to `connect()`. Pass the ZIP code as text so you keep all five digits, including any zero at the start. The [guide to US ZIP codes](/oss/zipcodekit/zip-codes) explains what you can look up.
 
-```javascript Look up the point for 80203
+<div class="zipcodekit-choice">
+
+<div data-database="elasticsearch">
+<p class="zipcodekit-name">Elasticsearch</p>
+
+```javascript Connect to Elasticsearch
+import { connect } from '@zipcodekit/elasticsearch';
+
+const url = 'https://user:password@localhost:9200';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mariadb">
+<p class="zipcodekit-name">MariaDB</p>
+
+```javascript Connect to MariaDB
+import { connect } from '@zipcodekit/mariadb';
+
+const url = 'mysql://user:password@localhost:3306/mydatabase?ssl={}';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mongodb">
+<p class="zipcodekit-name">MongoDB</p>
+
+```javascript Connect to MongoDB
+import { connect } from '@zipcodekit/mongodb';
+
+const url = 'mongodb://user:password@localhost:27017/mydatabase';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mysql">
+<p class="zipcodekit-name">MySQL</p>
+
+```javascript Connect to MySQL
+import { connect } from '@zipcodekit/mysql';
+
+const url = 'mysql://user:password@localhost:3306/mydatabase?ssl={}';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="opensearch">
+<p class="zipcodekit-name">OpenSearch</p>
+
+```javascript Connect to OpenSearch
+import { connect } from '@zipcodekit/opensearch';
+
+const url = 'https://user:password@localhost:9200';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="postgres">
+<p class="zipcodekit-name">PostgreSQL</p>
+
+```javascript Connect to PostgreSQL
 import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
 const zips = await connect({ url });
+```
 
+</div>
+
+</div>
+
+Once connected, use the same lookup code for all six databases. To switch databases, change the package name in the import and the database address above.
+
+```javascript Look up the point for 80203, in every database
 try {
   console.log(await zips.find('80203'));
 } finally {
@@ -59,14 +132,11 @@ Call `containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area at tho
 
 ## What happens when a part is missing?
 
-If a lookup needs a part you haven't loaded, it fails with a `ClientError` whose `code` is `not_loaded`. The message gives you the command to load the part. After the load, call the method again on the same client. Your app can keep running.
+If a lookup needs a part you haven't loaded, it fails with a `ClientError` whose `code` is `not_loaded`. The message gives you the command to load the part. After the load, call the method again on the same client while your app keeps running.
+
+Import `ClientError` from the same package as `connect` before running this example with your open client.
 
 ```javascript Catch a missing part
-import { ClientError, connect } from '@zipcodekit/postgres';
-
-const url = 'postgres://user:password@localhost:5432/mydatabase';
-const zips = await connect({ url });
-
 try {
   console.log(await zips.containing({ lon: -104.98, lat: 39.74 }));
 } catch (error) {
@@ -94,19 +164,7 @@ In MongoDB, `tables` names collections, which are groups of documents. In Elasti
 
 ## Change databases
 
-All six database packages have the same client. To move from PostgreSQL to MongoDB, change the import and the address. Use the names you chose for the new load if you set any.
-
-```javascript Before, with PostgreSQL
-import { connect } from '@zipcodekit/postgres';
-
-const url = 'postgres://user:password@localhost:5432/mydatabase';
-```
-
-```javascript After, with MongoDB
-import { connect } from '@zipcodekit/mongodb';
-
-const url = 'mongodb://user:password@localhost:27017/mydatabase';
-```
+All six database packages have the same client. To switch databases, change the package name in the import and the database address in the connection example above. If you chose custom names for the new load, pass those names to `connect()`.
 
 The lookup methods give the same answers across databases. Very close to a boundary, `containing()` can give a different answer because databases draw the line between two corners differently.
 
@@ -122,6 +180,6 @@ If a newer major version, the first version number, loaded the data, you get `ne
 
 ## When you still need a query
 
-Use a query, a request you write for the database, when you need to combine ZIP code data with your own tables. The [store example](/oss/zipcodekit/zip-codes#nearby-stores) combines ZIP code points with store locations in one query.
+Use a query, a request you write for the database, when you need to combine ZIP code data with your own tables.
 
-Use queries when your app is written in a language other than JavaScript or TypeScript. Each database package's README has query examples.
+Use queries when your app is written in a language other than JavaScript or TypeScript. The [databases page](/oss/zipcodekit/databases) links to query examples for your database.

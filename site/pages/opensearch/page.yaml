@@ -1,8 +1,0 @@
-schema: 2
-type: content
-label: OpenSearch
-title: The OpenSearch connector for Zipcode Kit - BlueRival
-description: Load US ZIP codes into OpenSearch with Zipcode Kit. Find nearby ZIP codes or look up the ZIP code area that contains a point on a map.
-hero:
-  title: Load US ZIP Codes into OpenSearch
-  lead: Zipcode Kit adds US ZIP codes to your OpenSearch indexes. Your app can search by distance from a point or list the ZIP codes in a state or county.

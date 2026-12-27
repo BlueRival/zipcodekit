@@ -1,0 +1,8 @@
+schema: 2
+type: content
+label: Databases
+title: Zipcode Kit database setup - BlueRival
+description: Load US ZIP codes into your database and use the same Node.js interface across all six supported databases.
+hero:
+  title: Load ZIP Codes Into Your Database
+  lead: When your Node.js app changes databases, keep its ZIP code lookup code. Zipcode Kit uses the same interface across six databases.
