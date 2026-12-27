@@ -15,7 +15,8 @@
 With one command you can load the US Census Bureau's ZIP code data into PostgreSQL with PostGIS,
 MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch.
 For OpenSearch, use version 3 or a 2.x release starting with 2.19.
-Then your app can look up ZIP codes in the database you already use.
+Starting in version 0.3, each database package has a client that lets your Node.js app look up ZIP codes
+in the database you already use without writing queries.
 
 The US Census Bureau is the government office that counts the people of the US.
 PostGIS is a PostgreSQL extension that adds map data types and distance queries.
@@ -73,8 +74,8 @@ driver. Zipcode Kit loads only the connector you ask for.
 [elasticsearch]: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
 [opensearch]: https://github.com/BlueRival/zipcodekit-opensearch-connector
 
-The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.2.x`
-connector with `zipcodekit` `0.2.x`.
+The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.3.x`
+connector with `zipcodekit` `0.3.x`.
 
 ## Quick start
 
@@ -84,6 +85,21 @@ ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase' npx zipcodek
 ```
 
 You now have the location of each ZIP code and the states and counties it covers.
+
+Use the client from your database package to look up a ZIP code in your Node.js app.
+
+```ts
+import { openClient } from '@zipcodekit/postgres';
+
+const url = 'postgres://user:password@localhost:5432/mydatabase';
+const zips = await openClient({ url });
+
+try {
+  console.log(await zips.find('80203'));
+} finally {
+  await zips.close();
+}
+```
 
 ## Three ways to use ZIP codes in PostgreSQL
 
@@ -203,7 +219,7 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 You can also run Zipcode Kit without installing either package in your project.
 
 ```sh
-npx --package zipcodekit@0.2 --package @zipcodekit/postgres@0.2 zipcodekit load --to postgres
+npx --package zipcodekit@0.3 --package @zipcodekit/postgres@0.3 zipcodekit load --to postgres
 ```
 
 ### load
@@ -221,7 +237,7 @@ is `zipcodekit.points`. In MongoDB, the default collection is `zipcodekit_points
 In MySQL and MariaDB, the default table is `zipcodekit_points`.
 In Elasticsearch and OpenSearch, the default index alias is `zipcodekit-points`.
 
-The other parts follow the same naming pattern. When you upgrade to 0.2, Zipcode Kit still finds the
+The other parts follow the same naming pattern. When you upgrade, Zipcode Kit still finds the
 data you loaded with the previous version.
 
 Your app keeps reading the old data until the new data is complete. If you stop a load halfway through,
@@ -243,7 +259,7 @@ before loading the file.
 
 #### How to get newer data
 
-Each version of `zipcodekit` loads one year of data. Version `0.2` loads the 2026 data.
+Each version of `zipcodekit` loads one year of data. Version `0.3` loads the 2026 data.
 Running the same version again loads the same data.
 
 When newer data is available, install the newer versions of `zipcodekit` and your connector.

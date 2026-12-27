@@ -1,6 +1,6 @@
 ## Look up a county by ZIP code
 
-When someone enters a ZIP code on your form, look up the ZIP code in `zipcodekit.counties`. If the query returns one row, you can fill in the county. If you get more than one, you can let the person choose.
+When someone enters a ZIP code on your form, call `counties()` to look it up. If you get one county, fill it in. If you get more than one, let the person choose. The county records are in `zipcodekit.counties` by default.
 
 If you're new to ZIP codes, read [how US ZIP codes work](/oss/zipcodekit/zip-codes).
 
@@ -18,7 +18,9 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres
 ```
 
-By default, Zipcode Kit puts its tables in the `zipcodekit` schema. The `points` table has the coordinates for each ZIP code. The `states` and `counties` tables list every state and county each ZIP code covers.
+A machine that only runs your Node.js app needs only `@zipcodekit/postgres`.
+
+By default, Zipcode Kit puts its tables in the `zipcodekit` schema, a group of tables. The `points` table has the coordinates for each ZIP code. The `states` and `counties` tables list every state and county each ZIP code covers.
 
 During an update, your app reads the old rows until the new data is ready. PostgreSQL then updates the rows in one transaction. The tables stay in place, so your views and foreign keys keep working.
 
@@ -35,32 +37,22 @@ npx zipcodekit load --to postgres --database maps --schema geo \
 
 The states go into `geo.zip_states`. The counties keep their default name, `geo.zipcodekit_counties`. Use the same options with `plan` to preview the changes. Use them again with `load` to update the same tables.
 
+If you used the `maps` example, pass `database: 'maps'`, `schema: 'geo'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `openClient()`.
+
 ## Find ZIP codes within 5 kilometers
 
-The example uses the default table names and the `pg` driver that comes with the connector. If you loaded the data into `maps`, set `ZIPCODEKIT_URL` to the address of `maps` and replace `zipcodekit.points` with `geo.zip_points`.
-
-PostGIS uses `ST_DWithin` to find ZIP code points within 5,000 meters of your coordinates. The `<->` operator lets you sort the results by distance so the closest ZIP code comes first.
+Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { Client } from 'pg';
+import { openClient } from '@zipcodekit/postgres';
 
-const client = new Client({ connectionString: process.env.ZIPCODEKIT_URL });
-const longitude = -104.98;
-const latitude = 39.74;
-const radiusMeters = 5000;
+const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
 
 try {
-  await client.connect();
-  const { rows } = await client.query(
-    `SELECT zip
-     FROM zipcodekit.points
-     WHERE ST_DWithin(point, ST_MakePoint($1, $2)::geography, $3)
-     ORDER BY point <-> ST_MakePoint($1, $2)::geography`,
-    [longitude, latitude, radiusMeters],
-  );
-  for (const { zip } of rows) console.log(zip);
+  const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);
+  console.log(nearby.map(({ zip }) => zip));
 } finally {
-  await client.end();
+  await zips.close();
 }
 ```
 
@@ -70,4 +62,6 @@ The nearest point can belong to a neighboring ZIP code. To find the area that co
 
 Add `--include points,states,counties,boundaries` to your load command. Zipcode Kit downloads the 326 MB boundary file. The default table is `zipcodekit.boundaries`. With `--schema geo`, the shapes go into `geo.zipcodekit_boundaries`.
 
-Use `ST_Covers` to find the area that contains your point. The [PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has the full query and the columns in each table.
+Inside the `try` block above, call `await zips.containing({ lon: -104.98, lat: 39.74 })` to find the ZIP code area that contains the point.
+
+The [PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has query examples and lists the columns in each table.

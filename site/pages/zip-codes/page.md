@@ -8,8 +8,6 @@ Zipcode Kit is a command-line tool. It loads `points`, `states` and `counties` b
 | [Fill in a delivery form](/oss/zipcodekit/zip-codes#delivery-form)                  | `states` and `counties` give you the choices for each field. |
 | [Find the ZIP code at a phone's location](/oss/zipcodekit/zip-codes#phone-location) | `boundaries` gives you the outlines.                         |
 
-The examples use PostgreSQL with PostGIS, the extension that handles map queries. Each example uses a connected `pg` client named `client` and the default table names.
-
 ## How to read a US address
 
 The last line of a US address can read `Denver, CO 80203`. Denver is the city. The two letters `CO` stand for the state of Colorado. The ZIP code is `80203`.
@@ -36,25 +34,34 @@ The White House uses `20500`. A search for `20500` in Zipcode Kit finds no rows.
 
 ## Find stores near a customer {#nearby-stores}
 
-When a customer enters `80203`, look up the ZIP code in `points`. Each row gives you one point at or near the middle of a ZIP code area. Use that point to sort your stores by distance.
+When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. Each record gives you one point at or near the middle of a ZIP code area. Use that point to sort your stores by distance.
 
 Two coordinates tell you where the point is. Longitude (`lon`) measures how far east or west the point lies. Latitude (`lat`) measures how far north or south it lies. Both measurements are in degrees.
 
+The lookup examples use the PostgreSQL client, named `zips`. Every database package has the same [app client](/oss/zipcodekit/client). To try the later lookups, put them inside the `try` block before `zips` closes.
+
 ```javascript The point for 80203
-const { rows: location } = await client.query(`
-  SELECT zip, lon, lat, land_m2, water_m2
-  FROM zipcodekit.points
-  WHERE zip = '80203'
-`);
+import { openClient } from '@zipcodekit/postgres';
+
+const url = 'postgres://user:password@localhost:5432/mydatabase';
+const zips = await openClient({ url });
+
+try {
+  console.log(await zips.find('80203'));
+} finally {
+  await zips.close();
+}
 ```
 
-| zip     |         lon |       lat | land_m2 | water_m2 |
-| ------- | ----------: | --------: | ------: | -------: |
-| `80203` | -104.982764 | 39.731419 | 2830222 |        0 |
+| zip     |         lon |       lat |  landM2 | waterM2 |
+| ------- | ----------: | --------: | ------: | ------: |
+| `80203` | -104.982764 | 39.731419 | 2830222 |       0 |
 
 The last two columns give the square meters of land and water in `80203`. PostgreSQL and MySQL use `land_m2` and `water_m2` for the fields Zipcode Kit calls `landM2` and `waterM2`.
 
 A customer typed `80203-1234` into your store finder. Use `trim()` to remove any spaces at either end. Then use `slice(0, 5)` to keep the five digits Zipcode Kit can look up.
+
+Use a query here because you need to join, or combine, the ZIP code point with your own `stores` table. In this example, `client` is a connected `pg` client for PostgreSQL with PostGIS, the extension that handles map queries.
 
 Suppose you keep your store names and locations in `stores (name text, location geography(Point, 4326))`. The `point` column in `points` holds the same coordinate as `lon` and `lat` in the data type PostGIS uses to measure distances.
 
@@ -95,18 +102,14 @@ Zipcode Kit has no city names or street addresses. It can't give you the coordin
 
 Suppose your store is at longitude -104.98 and latitude 39.74. You want all the ZIP code points within 2 kilometers. Most map queries take longitude first.
 
-In PostgreSQL, `ST_DWithin` checks the distance in meters. The `<->` operator lets you put the nearest point first.
+Pass the distance to `near()` in kilometers.
 
 ```javascript ZIP code points within 2 kilometers
-const { rows: nearby } = await client.query(`
-  SELECT zip
-  FROM zipcodekit.points
-  WHERE ST_DWithin(point, ST_MakePoint(-104.98, 39.74)::geography, 2000)
-  ORDER BY point <-> ST_MakePoint(-104.98, 39.74)::geography
-`);
+const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 2);
+console.log(nearby.map(({ zip }) => zip));
 ```
 
-The query returns `80264`, `80290`, `80203`, `80293`, `80218`, `80294` and `80202`, in that order. The point for `80264` is closest to the store. The store itself is in `80203`.
+The lookup returns `80264`, `80290`, `80203`, `80293`, `80218`, `80294` and `80202`, in that order. The point for `80264` is closest to the store. The store itself is in `80203`.
 
 ## Fill in the state and county on a delivery form {#delivery-form}
 
@@ -114,42 +117,40 @@ US states are divided into counties. A county is a unit of local government that
 
 Mail delivery routes can cross state and county lines. In Zipcode Kit, 137 ZIP codes cover parts of two or three states. In all, 10,186 ZIP codes cross county lines. One ZIP code can cover parts of six counties.
 
-Use `states` for the state names and `counties` for the county names. Join on both `zip` and `state` so a ZIP code that crosses a state line doesn't pair a county with the wrong state.
+Call `states()` for the state choices and `counties()` for the county choices. If the ZIP code crosses a state line, use each county's `state` field to show only the counties in the state the customer chooses.
 
 ```javascript Delivery form choices for 80203 and 80002
-const { rows: choices } = await client.query(`
-  SELECT zip, s.name AS state_name, c.name AS county_name
-  FROM zipcodekit.states AS s
-  JOIN zipcodekit.counties AS c USING (zip, state)
-  WHERE zip IN ('80203', '80002')
-  ORDER BY zip DESC, c.land_m2 DESC
-`);
+for (const zip of ['80203', '80002']) {
+  const states = await zips.states(zip);
+  const counties = await zips.counties(zip);
+  console.log(zip, states, counties);
+}
 ```
 
-| zip     | state_name | county_name      |
-| ------- | ---------- | ---------------- |
-| `80203` | Colorado   | Denver County    |
-| `80002` | Colorado   | Jefferson County |
-| `80002` | Colorado   | Adams County     |
+| ZIP code | State choice | County choice    |
+| -------- | ------------ | ---------------- |
+| `80203`  | Colorado     | Denver County    |
+| `80002`  | Colorado     | Jefferson County |
+| `80002`  | Colorado     | Adams County     |
 
 For `80203`, fill in Colorado and Denver County. For `80002`, fill in Colorado and ask the customer to choose a county. If your form always takes the first row, a customer in Adams County gets Jefferson County.
 
 ## How to read the state and county records
 
-The `states` row for `80203` gives Colorado two codes. The address uses `CO`. The government uses `08` to identify Colorado in the `fips` column.
+The `states('80203')` record gives Colorado two codes. The address uses `CO`. The government uses `08` to identify Colorado in the `fips` field.
 
 | zip     | state | fips | name     |
 | ------- | ----- | ---- | -------- |
 | `80203` | `CO`  | `08` | Colorado |
 
-In `counties`, the `county` column holds the government's code for each county. The first two digits identify the state. Both counties in `80002` start with Colorado's `08`.
+In the records from `counties()`, the `county` field holds the government's code for each county. The first two digits identify the state. Both counties in `80002` start with Colorado's `08`.
 
-| zip     | county  | name             | state |  land_m2 |
+| zip     | county  | name             | state |   landM2 |
 | ------- | ------- | ---------------- | ----- | -------: |
 | `80002` | `08059` | Jefferson County | `CO`  | 16086133 |
 | `80002` | `08001` | Adams County     | `CO`  |   739004 |
 
-Of the land in `80002`, 16.1 square kilometers lie in Jefferson County and 0.7 in Adams County. Sorting by `land_m2` puts Jefferson County first. The land area can't tell you which county a particular house is in.
+Of the land in `80002`, 16.1 square kilometers lie in Jefferson County and 0.7 in Adams County. The client puts Jefferson County first because it has the most land in `80002`. The land area can't tell you which county a particular house is in.
 
 ## Find the ZIP code at a phone's location {#phone-location}
 
@@ -164,14 +165,11 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres --include points,states,counties,boundaries
 ```
 
-The PostGIS function `ST_Covers` checks whether the phone's location falls inside each shape. The query uses the same coordinate system as the boundaries, identified by `4326`.
+Use `containing()` to find the area that contains the phone's location.
 
 ```javascript The ZIP code at the phone's coordinates
-const { rows: areas } = await client.query(`
-  SELECT zip
-  FROM zipcodekit.boundaries
-  WHERE ST_Covers(boundary, ST_SetSRID(ST_MakePoint(-104.98, 39.74), 4326))
-`);
+const areas = await zips.containing({ lon: -104.98, lat: 39.74 });
+console.log(areas);
 ```
 
 The phone is in `80203`. The points for `80264` and `80290` are closer to the phone than the point for `80203`. A phone app that picks the nearest point would show `80264`.
