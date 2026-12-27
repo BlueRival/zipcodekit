@@ -40,18 +40,8 @@ export interface Places {
 }
 
 const packageOf = (name: string): string => `@zipcodekit/${name}`;
-
-function resolveFrom(folder: string, name: string): string | undefined {
-  try {
-    return createRequire(join(folder, 'package.json')).resolve(packageOf(name));
-  } catch (caught) {
-    const { data } = errorSchema.safeParse(caught);
-    if (data?.code === 'MODULE_NOT_FOUND') {
-      return undefined;
-    }
-    throw caught;
-  }
-}
+// The main entry of the package is for apps.
+const entryOf = (name: string): string => `${packageOf(name)}/connector`;
 
 /** The command that installs the connector next to this zipcodekit. */
 export function installCommand(name: string, places: Places): string {
@@ -66,6 +56,31 @@ export function installCommand(name: string, places: Places): string {
   return isProject ? `npm install ${wanted}` : `npm install --global ${wanted}`;
 }
 
+const tooOld = (name: string, places: Places): Error =>
+  new Error(
+    `The connector ${name} is too old for this version of zipcodekit. Update it with:\n\n  ${installCommand(name, places)}`,
+  );
+
+function resolveFrom(
+  folder: string,
+  name: string,
+  places: Places,
+): string | undefined {
+  try {
+    return createRequire(join(folder, 'package.json')).resolve(entryOf(name));
+  } catch (caught) {
+    const { data } = errorSchema.safeParse(caught);
+    if (data?.code === 'MODULE_NOT_FOUND') {
+      return undefined;
+    }
+    // Before 0.3 the main entry was the connector.
+    if (data?.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') {
+      throw tooOld(name, places);
+    }
+    throw caught;
+  }
+}
+
 // The same connect(), but it refuses a connector that was made for an older zipcodekit.
 const refuseOld =
   (connect: Connect, name: string, places: Places): Connect =>
@@ -73,9 +88,7 @@ const refuseOld =
     const connector = await connect(url, destination);
     if (!currentSchema.safeParse(connector).success) {
       await connector.close();
-      throw new Error(
-        `The connector ${name} is too old for this version of zipcodekit. Update it with:\n\n  ${installCommand(name, places)}`,
-      );
+      throw tooOld(name, places);
     }
     return connector;
   };
@@ -86,7 +99,8 @@ export async function findConnector(
   places: Places,
 ): Promise<Connect> {
   const file =
-    resolveFrom(places.home, name) ?? resolveFrom(places.current, name);
+    resolveFrom(places.home, name, places) ??
+    resolveFrom(places.current, name, places);
   if (file === undefined) {
     throw new Error(
       `The connector ${name} is not installed. Install it with:\n\n  ${installCommand(name, places)}`,

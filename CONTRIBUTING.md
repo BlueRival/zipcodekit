@@ -39,6 +39,17 @@ Use the Node.js version in `.nvmrc`, then run `npm ci`.
    nothing for users has one item that starts with `Internal:`.
 5. Do not set the version, and do not edit `CHANGELOG.md`. The release bot writes them.
 
+## Versions that work together
+
+- zipcodekit, every `@zipcodekit/<database>` package and the shared client,
+  https://github.com/BlueRival/zipcodekit-client, have the same major and minor version. The last number of each is its
+  own. Any two database packages of one line can take each other's place in an app.
+- An app may use an older `@zipcodekit/<database>` than the one that loaded its data, within one major version. So a minor
+  version may only add to the tables, the data and the client. It never changes or removes what is there.
+- An app that is newer than its data works as long as the data has what the app needs. When it does not, the client
+  refuses with `older_layout`, and the data has to be loaded again.
+- Data of a newer major version whose tables changed is refused with `newer_layout`: update the app.
+
 ## Releases
 
 Every change reaches `main` through a pull request, and every merged pull request is a release on npm, under the tag

@@ -31,7 +31,7 @@ const connector = join(here, 'node_modules', '@zipcodekit', 'mock');
 mkdirSync(connector, { recursive: true });
 writeFileSync(
   join(connector, 'package.json'),
-  '{ "type": "module", "exports": "./index.js" }',
+  '{ "type": "module", "exports": { "./connector": "./index.js" } }',
 );
 writeFileSync(
   join(connector, 'index.js'),

@@ -33,12 +33,12 @@ const places = (home: string, current = root): Places => ({
   version: '1.4.2',
 });
 
-function install(folder: string, code: string): void {
+function install(folder: string, code: string, entry = './connector'): void {
   const target = join(folder, 'node_modules', '@zipcodekit', 'mock');
   mkdirSync(target, { recursive: true });
   writeFileSync(
     join(target, 'package.json'),
-    '{ "name": "@zipcodekit/mock", "type": "module", "exports": "./index.js" }',
+    `{ "name": "@zipcodekit/mock", "type": "module", "exports": { "${entry}": "./index.js" } }`,
   );
   writeFileSync(join(target, 'index.js'), code);
 }
@@ -96,15 +96,23 @@ describe('findConnector', () => {
     );
   });
 
-  it('reports a package that npm did not install as a whole', async () => {
+  it('refuses a connector from before it had an entry of its own', async () => {
+    install(root, connector(TABLES), '.');
+    await assert.rejects(
+      findConnector('mock', places('/lib/zipcodekit')),
+      /mock is too old[^]*npm install --global @zipcodekit\/mock@1\.4$/u,
+    );
+  });
+
+  it('reports a package whose package.json cannot be read', async () => {
     install(root, '');
     writeFileSync(
       join(root, 'node_modules', '@zipcodekit', 'mock', 'package.json'),
-      '{ "exports": {} }',
+      '{',
     );
     await assert.rejects(
       findConnector('mock', places('/lib/zipcodekit')),
-      /No "exports" main defined/u,
+      /package\.json/u,
     );
   });
 
