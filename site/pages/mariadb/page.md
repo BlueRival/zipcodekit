@@ -41,16 +41,16 @@ In the `maps` database, Zipcode Kit puts coordinates in `zip_points` and states 
 
 Replace `load` with `plan` to see which tables would change. Use the same names each time you update those tables. If you pick new names, Zipcode Kit leaves the old tables alone.
 
-If you used the `maps` example, pass `database: 'maps'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `openClient()`.
+If you used the `maps` example, pass `database: 'maps'` and `tables: { points: 'zip_points', states: 'zip_states' }` to `connect()`.
 
 ## Find ZIP codes within 5 kilometers
 
 Run this example in the shell where you set `ZIPCODEKIT_URL`. It finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
 
 ```javascript Example of a search near a point
-import { openClient } from '@zipcodekit/mariadb';
+import { connect } from '@zipcodekit/mariadb';
 
-const zips = await openClient({ url: process.env.ZIPCODEKIT_URL });
+const zips = await connect({ url: process.env.ZIPCODEKIT_URL });
 
 try {
   const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);

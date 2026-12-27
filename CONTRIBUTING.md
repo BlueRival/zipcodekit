@@ -44,8 +44,13 @@ Use the Node.js version in `.nvmrc`, then run `npm ci`.
 - zipcodekit, every `@zipcodekit/<database>` package and the shared client,
   https://github.com/BlueRival/zipcodekit-client, have the same major and minor version. The last number of each is its
   own. Any two database packages of one line can take each other's place in an app.
-- An app may use an older `@zipcodekit/<database>` than the one that loaded its data, within one major version. So a minor
-  version may only add to the tables, the data and the client. It never changes or removes what is there.
+- An app may use an older `@zipcodekit/<database>` than the one that loaded its data, within one major version. So the
+  tables and the data only get additions within a major version. The client may change in a minor version while the
+  version is 0, and from version 1 on it only gets additions too.
+- All of them stay at version 0 until their owner decides otherwise. A test in each repository fails when the version
+  leaves 0, so the release queue cannot merge one that does.
+- When one of them needs a new minor version, all of them get it, released together. The change log of each says why,
+  also where nothing else changed. `.github/scripts/same-line.mts` runs every Monday and fails when one is left behind.
 - An app that is newer than its data works as long as the data has what the app needs. When it does not, the client
   refuses with `older_layout`, and the data has to be loaded again.
 - Data of a newer major version whose tables changed is refused with `newer_layout`: update the app.

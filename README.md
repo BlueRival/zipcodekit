@@ -15,7 +15,7 @@
 With one command you can load the US Census Bureau's ZIP code data into PostgreSQL with PostGIS,
 MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch.
 For OpenSearch, use version 3 or a 2.x release starting with 2.19.
-Starting in version 0.3, each database package has a client that lets your Node.js app look up ZIP codes
+Starting in version 0.4, each database package has a client that lets your Node.js app look up ZIP codes
 in the database you already use without writing queries.
 
 The US Census Bureau is the government office that counts the people of the US.
@@ -74,8 +74,8 @@ driver. Zipcode Kit loads only the connector you ask for.
 [elasticsearch]: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
 [opensearch]: https://github.com/BlueRival/zipcodekit-opensearch-connector
 
-The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.3.x`
-connector with `zipcodekit` `0.3.x`.
+The first two numbers of the connector's version must match those of `zipcodekit`. For example, use a `0.4.x`
+connector with `zipcodekit` `0.4.x`.
 
 ## Quick start
 
@@ -89,10 +89,10 @@ You now have the location of each ZIP code and the states and counties it covers
 Use the client from your database package to look up a ZIP code in your Node.js app.
 
 ```ts
-import { openClient } from '@zipcodekit/postgres';
+import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
-const zips = await openClient({ url });
+const zips = await connect({ url });
 
 try {
   console.log(await zips.find('80203'));
@@ -219,7 +219,7 @@ export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 You can also run Zipcode Kit without installing either package in your project.
 
 ```sh
-npx --package zipcodekit@0.3 --package @zipcodekit/postgres@0.3 zipcodekit load --to postgres
+npx --package zipcodekit@0.4 --package @zipcodekit/postgres@0.4 zipcodekit load --to postgres
 ```
 
 ### load
@@ -259,7 +259,7 @@ before loading the file.
 
 #### How to get newer data
 
-Each version of `zipcodekit` loads one year of data. Version `0.3` loads the 2026 data.
+Each version of `zipcodekit` loads one year of data. Version `0.4` loads the 2026 data.
 Running the same version again loads the same data.
 
 When newer data is available, install the newer versions of `zipcodekit` and your connector.
