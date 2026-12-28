@@ -376,14 +376,7 @@ describe('site/, checked against the specification of the website', () => {
       withPackages(
         'packages: [{ package: a, use: It adds a., page: guide }, { package: b, use: It adds b., page: guide }]',
       ),
-      'two packages have the place guide',
-    ],
-    [
-      'two packages with one part of a page',
-      withPackages(
-        'packages: [{ package: a, use: It adds a., page: guide, anchor: a }, { package: b, use: It adds b., page: guide, anchor: a }]',
-      ),
-      'two packages have the place guide#a',
+      'two packages have the page guide',
     ],
     [
       'a version of a further package',

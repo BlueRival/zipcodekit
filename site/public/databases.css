@@ -57,8 +57,7 @@
   font-weight: var(--br-font-weight-semibold);
 }
 .zipcodekit-name[hidden],
-[data-database][hidden],
-[data-package][hidden] {
+[data-database][hidden] {
   display: none;
 }
 /* An address that names a database opens the page at its top, not at the first part it selects. */

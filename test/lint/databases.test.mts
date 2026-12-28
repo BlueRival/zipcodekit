@@ -45,26 +45,22 @@ class MockElement {
   }
 }
 
-const partsOf = (key: string): readonly MockElement[] =>
+const partOfEach = (): readonly MockElement[] =>
   DATABASES.map(name =>
-    Object.assign(new MockElement(), { dataset: { [key]: name } }),
+    Object.assign(new MockElement(), { dataset: { database: name } }),
   );
 
-/** A page with two choices, the facts of each package, and these links. */
+/** A page with two choices, and these links. */
 function open(address: string, hrefs: readonly string[] = []) {
   const location = new URL(address, ORIGIN);
   const listeners: (() => void)[] = [];
   const choices = [new MockElement(), new MockElement()];
-  const parts = [
-    ...partsOf('database'),
-    ...partsOf('database'),
-    ...partsOf('package'),
-  ];
+  const parts = [...partOfEach(), ...partOfEach()];
   const label = new MockElement();
   const links = hrefs.map(href => new URL(href, ORIGIN));
   const found: Readonly<Record<string, readonly (MockElement | URL)[]>> = {
     'a[href]': links,
-    '[data-database], [data-package]': parts,
+    '[data-database]': parts,
     '.zipcodekit-choice': choices,
     '.zipcodekit-name': [label],
   };
@@ -95,7 +91,7 @@ function open(address: string, hrefs: readonly string[] = []) {
       ...new Set([
         ...parts
           .filter(({ hidden }) => !hidden)
-          .map(({ dataset }) => dataset['database'] ?? dataset['package']),
+          .map(({ dataset }) => dataset['database']),
         ...inputs.map(
           selector => selector.find(({ checked }) => checked)?.value,
         ),

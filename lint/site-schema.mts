@@ -54,7 +54,6 @@ const furtherPackage = z.strictObject({
   package: line,
   use: line,
   // The id of the package on its page. Packages that share a page need one.
-  anchor: line.optional(),
   page: line,
   repository: https.optional(),
   requirements: z.record(line, line).optional(),
