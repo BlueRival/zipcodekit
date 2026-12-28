@@ -472,7 +472,10 @@ refuse it with `not_supported` before making any changes.
 The `zipcodekit` package exports the types `Connect`, `Connector`, `Destination`, `Tables`, `Load`, `Dataset`,
 `Batch`, `Part` and the record types. It also exports the constant `PARTS` and the class `ConnectorError`.
 
-The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your connector must pass.
+The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your connector must pass. For a
+connector to a real database, use `databaseTests` instead. It holds the same tests and more: the tables of
+other programs, other destinations, refused logins, interrupted loads, and names with any character. Test in
+your own files only what no other database has.
 
 ## Versions and Support
 

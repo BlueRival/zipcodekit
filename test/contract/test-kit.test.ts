@@ -5,11 +5,16 @@ import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 import { describe, it } from 'vitest';
 import type { Batch, Connector } from '../../src/index.ts';
-import { connectorTests, type TestTarget } from '../../src/test-kit.ts';
+import {
+  connectorTests,
+  type DatabaseTarget,
+  databaseTests,
+  type TestTarget,
+} from '../../src/test-kit.ts';
 import { mockTarget } from '../mock/connector.ts';
 
 describe('the mock connector', () => {
-  for (const { name, run } of connectorTests(mockTarget())) {
+  for (const { name, run } of databaseTests(mockTarget())) {
     it(name, run);
   }
 });
@@ -111,6 +116,125 @@ describe('a connector with a fault', () => {
     }));
     assert.ok(
       failed.includes('plan says what prepare will do, and changes nothing'),
+    );
+  });
+});
+
+// The names of the tests that fail for a database with one fault.
+async function databaseFailures(
+  change: (sound: DatabaseTarget) => Partial<DatabaseTarget>,
+): Promise<readonly string[]> {
+  const sound = mockTarget();
+  const failed: string[] = [];
+  for (const { name, run } of databaseTests({ ...sound, ...change(sound) })) {
+    await run().catch(() => failed.push(name));
+  }
+  return failed;
+}
+
+const nothing = async (): Promise<void> => {
+  await Promise.resolve();
+};
+
+describe('a connector to a real database with a fault', () => {
+  it('fails when a value comes back changed', async () => {
+    const failed = await databaseFailures(sound => ({
+      records: async part =>
+        (await sound.records(part)).map(record =>
+          'name' in record && typeof record.name === 'string'
+            ? { ...record, name: record.name.normalize('NFKD').slice(0, 20) }
+            : record,
+        ),
+    }));
+    assert.deepEqual(failed, [
+      'names with any character come back as they were',
+    ]);
+  });
+
+  it('fails when a record is lost', async () => {
+    const failed = await databaseFailures(sound => ({
+      records: async part => (await sound.records(part)).slice(1),
+    }));
+    assert.ok(
+      failed.includes('points anywhere on the earth come back as they were'),
+    );
+    assert.ok(failed.includes('the same counties twice are there once'));
+  });
+
+  it('fails when a table of another program is gone', async () => {
+    const failed = await databaseFailures(() => ({
+      addForeignPoints: async () =>
+        await Promise.resolve(async () => await Promise.resolve(false)),
+    }));
+    assert.deepEqual(failed, [
+      'a table of another program with the same name is not touched',
+    ]);
+  });
+
+  it('fails when the plan does not make the structure', async () => {
+    const failed = await databaseFailures(() => ({ runPlan: nothing }));
+    assert.deepEqual(failed, ['a person can run the plan by hand']);
+  });
+
+  it('fails when a destination or a login is not refused', async () => {
+    const failed = await databaseFailures(sound => ({
+      connect: async destination =>
+        await sound.connect(
+          destination?.database === 'nowhere' ? undefined : destination,
+        ),
+      connectTo: async () => await sound.connect(),
+    }));
+    assert.deepEqual(failed, [
+      'a destination that the database cannot have is refused',
+      'no server answers: the error says so, without the password',
+      'a wrong password is refused',
+      'a load uses the database of the address',
+    ]);
+  });
+
+  it('fails when a load outlives its connection or its lock', async () => {
+    const failed = await databaseFailures(sound => ({
+      cutLoad: nothing,
+      lock:
+        sound.lock === undefined
+          ? undefined
+          : { ...sound.lock, expire: nothing },
+    }));
+    assert.deepEqual(failed, [
+      'a load that loses its connection fails, and leaves the live data alone',
+      'the lock of a load that was killed runs out',
+      'a load that lost its lock stops before its data goes live',
+    ]);
+  });
+});
+
+describe('a database that lacks something', () => {
+  it('has no test for it', () => {
+    const sound = mockTarget();
+    const names = databaseTests({
+      ...sound,
+      elsewhere: { ...sound.elsewhere, url: () => undefined },
+      addView: undefined,
+      addReference: undefined,
+      cutLoad: undefined,
+      lock: undefined,
+      badBoundary: undefined,
+    }).map(({ name }) => name);
+    const all = databaseTests(sound).map(({ name }) => name);
+    assert.deepEqual(
+      all.filter(name => !names.includes(name)),
+      [
+        'a load uses the database of the address',
+        'a view of a person shows the new data after a load',
+        'a ZIP that a table of a person points at can be loaded again',
+        'a load that would remove a ZIP that a table of a person points at is refused',
+        'a load that loses its connection fails, and leaves the live data alone',
+        'the lock of a load that was killed runs out',
+        'a load that lost its lock stops before its data goes live',
+        'a load renews its lock while it runs',
+        'a load goes on when one renewal of its lock fails',
+        'a boundary that the database refuses stops the load',
+      ],
     );
   });
 });

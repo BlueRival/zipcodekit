@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.3 - 2026-12-28
+
+- Added: The test kit has `databaseTests`, the tests that every connector to a real database passes.
+
 ## 0.4.2 - 2026-12-28
 
 - Changed: The website has one page for all databases, with a selector where they differ.
