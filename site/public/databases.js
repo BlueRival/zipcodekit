@@ -32,12 +32,15 @@
       (pathname === HOME || pathname.startsWith(`${HOME}/`)) &&
       hash === '',
   );
-  const parts = [...document.querySelectorAll('[data-database]')];
+  const parts = [
+    ...document.querySelectorAll('[data-database], [data-package]'),
+  ];
   const inputs = [];
 
   const show = selected => {
     for (const part of parts) {
-      part.hidden = part.dataset.database !== selected;
+      part.hidden =
+        (part.dataset.database ?? part.dataset.package) !== selected;
     }
     for (const input of inputs) {
       input.checked = input.value === selected;
