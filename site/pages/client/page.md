@@ -166,7 +166,9 @@ In MongoDB, `tables` names collections, which are groups of documents. In Elasti
 
 All six database packages have the same client. To switch databases, change the package name in the import and the database address in the connection example above. If you chose custom names for the new load, pass those names to `connect()`.
 
-The lookup methods give the same answers across databases. Very close to a boundary, `containing()` can give a different answer because databases draw the line between two corners differently.
+The lookup methods give the same answers across databases.
+
+Very close to a boundary, `containing()` can give a different answer because databases draw the GPS line between two corners differently. The difference comes from how each database calculates GPS boundaries, not from a difference in Zipcode Kit's code.
 
 ## Use versions that work together
 

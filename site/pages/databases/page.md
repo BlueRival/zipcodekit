@@ -2,7 +2,9 @@
 
 If your app moves to another database, change the package name in the import and the database address. The rest of the app stays the same. All six Zipcode Kit packages for Node.js have the same ZIP code methods, arguments, records, result order and errors.
 
-Before each release, every package runs the same set of tests against its own real database. Very close to a boundary, `containing()` can give a different answer because databases draw the line between two corners differently.
+Before each release, every package runs the same set of tests against its own real database.
+
+Very close to a boundary, `containing()` can give a different answer because databases draw the GPS line between two corners differently. The difference comes from how each database calculates GPS boundaries, not from a difference in Zipcode Kit's code.
 
 See the [app client reference](/oss/zipcodekit/client) for the full interface. The setup requirements below depend on your database. All six packages require Node.js 22 or newer.
 
