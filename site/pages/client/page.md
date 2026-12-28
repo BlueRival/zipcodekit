@@ -180,6 +180,41 @@ If the older data lacks something the client needs, you get `older_layout`. Load
 
 If a newer major version, the first version number, loaded the data, you get `newer_layout`. Update the app's database package.
 
+### Examples of versions that do and don't work together
+
+The table names each database package without `@zipcodekit/` in front. The machine that loads the data has `zipcodekit` and the package that loads. If their first two numbers don't match, npm refuses to install them together.
+
+Your app has its own copy of the database package, which can be another version.
+
+| Works? | Database      | zipcodekit | Package that loads | Package in the app | Why                                         |
+| ------ | ------------- | ---------- | ------------------ | ------------------ | ------------------------------------------- |
+| Yes    | postgres      | 0.4.4      | 0.4.3              | 0.4.3              | The first two numbers match everywhere.     |
+| Yes    | mysql         | 0.4.4      | 0.4.0              | 0.4.0              | Only the last number differs.               |
+| Yes    | mongodb       | 0.4.0      | 0.4.3              | 0.4.3              | Only the last number differs.               |
+| Yes    | mariadb       | 0.4.4      | 0.4.3              | 0.4.1              | The app may have a lower last number.       |
+| Yes    | elasticsearch | 0.4.2      | 0.4.1              | 0.4.3              | The app may have a higher last number.      |
+| Yes    | opensearch    | 0.4.4      | 0.4.3              | 0.3.0              | An app on 0.3 has the client.               |
+| Yes    | postgres      | 0.4.1      | 0.4.2              | 0.3.0              | An app on 0.3 reads data that 0.4 loaded.   |
+| Yes    | postgres      | 0.3.0      | 0.3.0              | 0.3.0              | An older version works when it matches.     |
+| Yes    | mysql         | 0.3.1      | 0.3.0              | 0.4.3              | The app can be newer than the data.         |
+| Yes    | mariadb       | 0.2.8      | 0.2.3              | 0.3.0              | An app on 0.3 reads data that 0.2 loaded.   |
+| Yes    | elasticsearch | 0.2.8      | 0.2.4              | 0.4.3              | An app on 0.4 reads data that 0.2 loaded.   |
+| Yes    | mongodb       | 0.1.13     | 0.1.4              | 0.4.3              | An app on 0.4 reads data that 0.1 loaded.   |
+| No     | postgres      | 0.4.4      | 0.3.0              | Any                | The database package is older: 0.3 and 0.4. |
+| No     | postgres      | 0.3.1      | 0.4.3              | Any                | The database package is newer: 0.4 and 0.3. |
+| No     | mysql         | 0.4.4      | 0.2.4              | Any                | 0.4 and 0.2 don't match.                    |
+| No     | mysql         | 0.4.0      | 0.1.4              | Any                | 0.4 and 0.1 don't match.                    |
+| No     | mariadb       | 0.1.13     | 0.2.3              | Any                | 0.1 and 0.2 don't match.                    |
+| No     | mongodb       | 0.2.8      | 0.3.0              | Any                | 0.2 and 0.3 don't match.                    |
+| No     | elasticsearch | 0.3.0      | 0.2.4              | Any                | 0.3 and 0.2 don't match.                    |
+| No     | opensearch    | 0.4.4      | 0.2.1              | Any                | 0.4 and 0.2 don't match.                    |
+| No     | postgres      | 0.4.4      | 0.4.3              | 0.2.3              | The app's version has no client.            |
+| No     | mongodb       | 0.4.4      | 0.4.3              | 0.1.4              | The app's version has no client.            |
+| No     | elasticsearch | 0.4.4      | 0.4.3              | 0.2.4              | The app's version has no client.            |
+| No     | opensearch    | 0.4.4      | 0.4.3              | 0.2.1              | The app's version has no client.            |
+
+Version 0.3 already has the client, but there you call `openClient()` instead of `connect()`. Versions 0.1 and 0.2 have no client.
+
 ## When you still need a query
 
 Use a query, a request you write for the database, when you need to combine ZIP code data with your own tables.
