@@ -1,3 +1,7 @@
+## 0.4.7 - 2026-12-28
+
+- Fixed: The weekly check that all packages of Zipcode Kit have the same minor version runs again.
+
 ## 0.4.6 - 2026-12-28
 
 - Added: The page about the app client shows 24 examples of versions that do and don't work together.
