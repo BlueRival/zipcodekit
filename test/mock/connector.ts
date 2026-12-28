@@ -12,10 +12,11 @@ import {
   PARTS,
   type Tables,
 } from '../../src/index.ts';
-import type { Place, Queries, TestTarget } from '../../src/test-kit.ts';
+import type { DatabaseTarget, Place, Queries } from '../../src/test-kit.ts';
 
 interface Table {
-  readonly part: Part;
+  /** The part it holds, or undefined for a table of another program. */
+  readonly part: Part | undefined;
 }
 
 interface Live {
@@ -30,7 +31,16 @@ export interface Memory {
   readonly prepared: Pick<Map<string, Table>, 'set' | 'get'>;
   readonly live: Pick<Map<string, Live>, 'get' | 'set'>;
   /** The connection whose load is running. */
-  readonly running: Pick<Set<symbol>, 'add' | 'delete' | 'size'>;
+  readonly running: Pick<
+    Set<symbol>,
+    'add' | 'clear' | 'delete' | 'has' | 'size' | 'values'
+  >;
+  /** The connections that broke. */
+  readonly broken: Pick<Set<symbol>, 'add' | 'has'>;
+  /** The ZIPs that the table of a person points at. */
+  readonly references: Pick<Set<string>, 'add' | 'values'>;
+  /** The renewals that will fail. */
+  readonly failing: Pick<Set<string>, 'add' | 'delete' | 'has'>;
 }
 
 export const emptyMemory = (): Memory => ({
@@ -38,6 +48,9 @@ export const emptyMemory = (): Memory => ({
   prepared: new Map(),
   live: new Map(),
   running: new Set(),
+  broken: new Set(),
+  references: new Set(),
+  failing: new Set(),
 });
 
 function refuseNewer({ layout }: Readonly<Pick<Memory, 'layout'>>): void {
@@ -69,6 +82,18 @@ const namesOf = (tables: Tables = {}): Readonly<Record<Part, string>> => ({
   boundaries: 'boundaries',
   ...tables,
 });
+
+type Names = Readonly<Record<Part, string>>;
+
+const inDatabase = (names: Names, database: string | undefined): Names =>
+  database === undefined
+    ? names
+    : {
+        points: `${database}.${names.points}`,
+        states: `${database}.${names.states}`,
+        counties: `${database}.${names.counties}`,
+        boundaries: `${database}.${names.boundaries}`,
+      };
 
 export function queriesOf(read: () => Memory, tables?: Tables): Queries {
   const names = namesOf(tables);
@@ -122,18 +147,66 @@ interface Connection {
   readonly tables: Readonly<Record<Part, string>>;
 }
 
+const RENEW_MS = 30_000;
+
+// Keeps the lock of a load, as a database does whose locks run out.
+function renewing(memory: Memory, connection: symbol): NodeJS.Timeout {
+  return setInterval(() => {
+    if (!memory.failing.delete('renewal') && memory.running.size === 0) {
+      memory.running.add(connection);
+    }
+  }, RENEW_MS).unref();
+}
+
+const zipsIn = (batches: readonly Batch[]): readonly string[] =>
+  batches.flatMap(({ records }) => records.map(({ zip }) => zip));
+
+// What a database checks before new data goes live.
+function check(
+  memory: Memory,
+  connection: symbol,
+  written: readonly Batch[],
+): void {
+  if (memory.broken.has(connection)) {
+    throw new ConnectorError('unreachable', 'The connection broke.');
+  }
+  if (!memory.running.has(connection)) {
+    throw new ConnectorError('busy', 'The lock of this load ran out.');
+  }
+  const zips = zipsIn(written);
+  if ([...memory.references.values()].some(zip => !zips.includes(zip))) {
+    throw new ConnectorError('in_use', 'Something points at a ZIP.');
+  }
+}
+
+const isLine = (batch: Batch): boolean =>
+  batch.part === 'boundaries' &&
+  batch.records.some(({ geometry }) =>
+    geometry.coordinates.flat().some(ring => ring.length < 4),
+  );
+
 function beginLoad(
   memory: Memory,
   { connection, tables }: Connection,
   { year, parts }: Dataset,
 ): Load {
   const written: Batch[] = [];
+  const state = { isLive: false };
+  const timer = renewing(memory, connection);
   return {
     async write(batch) {
+      if (isLine(batch)) {
+        throw new Error('A boundary is a line.');
+      }
       written.push(batch);
       await Promise.resolve();
     },
     async commit() {
+      if (!state.isLive) {
+        check(memory, connection, written);
+      }
+      state.isLive = true;
+      clearInterval(timer);
       for (const part of parts) {
         const batches = written.filter(batch => batch.part === part);
         memory.live.set(tables[part], { year, batches });
@@ -142,6 +215,7 @@ function beginLoad(
       await Promise.resolve();
     },
     async rollback() {
+      clearInterval(timer);
       written.length = 0;
       memory.running.delete(connection);
       await Promise.resolve();
@@ -151,10 +225,11 @@ function beginLoad(
 
 export function mockConnector(
   memory: Memory,
-  { tables: chosen }: Destination = {},
+  { database, tables: chosen }: Destination = {},
 ): Connector {
   const connection = Symbol('connection');
-  const tables = namesOf(chosen);
+  const shown = namesOf(chosen);
+  const tables = inDatabase(shown, database);
   const missing = (parts: readonly Part[]): readonly Part[] => {
     refuseNewer(memory);
     return parts.filter(part => {
@@ -167,7 +242,7 @@ export function mockConnector(
   };
   return {
     parts: PARTS,
-    tables,
+    tables: shown,
     async plan(parts) {
       return await Promise.resolve(
         missing(parts).map(part => `make ${tables[part]}`),
@@ -208,13 +283,34 @@ export function mockConnector(
   };
 }
 
+const OTHER = 'other-zips';
+
+const refuse = async (code: 'denied' | 'unreachable'): Promise<never> =>
+  await Promise.reject(new ConnectorError(code, 'The mock refuses this.'));
+
 /** The mock database as the test kit wants it. */
-export function mockTarget(): TestTarget {
+export function mockTarget(): DatabaseTarget {
   let memory = emptyMemory();
+  const recordsIn = (table: string): readonly object[] =>
+    (memory.live.get(table)?.batches ?? []).flatMap(
+      ({ records }): readonly object[] => records,
+    );
   return {
     async connect(destination) {
-      return await Promise.resolve(mockConnector(memory, destination));
+      return destination?.database === 'nowhere'
+        ? await refuse('denied')
+        : await Promise.resolve(mockConnector(memory, destination));
     },
+    async connectTo(url) {
+      if (url === 'mock://nowhere:secret') {
+        return await refuse('unreachable');
+      }
+      return url === `mock://${OTHER}`
+        ? await Promise.resolve(mockConnector(memory, { database: OTHER }))
+        : await refuse('denied');
+    },
+    nowhere: 'mock://nowhere:secret',
+    wrongPassword: () => 'mock://wrong',
     async reset() {
       memory = emptyMemory();
       await Promise.resolve();
@@ -223,6 +319,69 @@ export function mockTarget(): TestTarget {
       memory = { ...memory, layout: 'newer' };
       await Promise.resolve();
     },
+    records: async part => await Promise.resolve(recordsIn(part)),
+    async runPlan(steps) {
+      for (const step of steps) {
+        const part = PARTS.find(name => step === `make ${name}`);
+        memory.prepared.set(step.replace('make ', ''), { part });
+      }
+      await Promise.resolve();
+    },
+    async addForeignPoints() {
+      const foreign = { part: undefined };
+      memory.prepared.set('points', foreign);
+      return await Promise.resolve(
+        async () =>
+          await Promise.resolve(memory.prepared.get('points') === foreign),
+      );
+    },
+    elsewhere: {
+      destination: { database: OTHER, tables: { points: 'order' } },
+      url: () => `mock://${OTHER}`,
+      make: async () => {
+        await Promise.resolve();
+      },
+      remove: async () => {
+        await Promise.resolve();
+      },
+      zips: async () =>
+        await Promise.resolve(
+          zipsIn(memory.live.get(`${OTHER}.order`)?.batches ?? []),
+        ),
+    },
+    refusedDestinations: [
+      { destination: { database: 'nowhere' }, code: 'denied' },
+    ],
+    async addView() {
+      return await Promise.resolve(
+        async () =>
+          await Promise.resolve(
+            zipsIn(memory.live.get('points')?.batches ?? []),
+          ),
+      );
+    },
+    async addReference(zip) {
+      await Promise.resolve(memory.references.add(zip));
+    },
+    async cutLoad() {
+      for (const connection of memory.running.values()) {
+        memory.broken.add(connection);
+      }
+      memory.running.clear();
+      await Promise.resolve();
+    },
+    lock: {
+      renewedEvery: RENEW_MS,
+      expire: async () => {
+        memory.running.clear();
+        await Promise.resolve();
+      },
+      failNextRenewal() {
+        memory.failing.add('renewal');
+        return () => !memory.failing.has('renewal');
+      },
+    },
+    badBoundary: 'is a line',
     queries: queriesOf(() => memory),
     queriesOf: tables => queriesOf(() => memory, tables),
   };
