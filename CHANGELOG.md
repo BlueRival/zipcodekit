@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.10 - 2026-12-28
+
+- Added: The project page on the website lists the six database packages with their versions.
+
 ## 0.4.9 - 2026-12-28
 
 - Changed: the license is now the Apache License 2.0, which includes a patent grant. It was MIT. Versions up to 0.4.8 stay under MIT.
