@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.6 - 2026-12-28
+
+- Added: The page about the app client shows 24 examples of versions that do and don't work together.
+
 ## 0.4.5 - 2026-12-28
 
 - Changed: The documentation says why answers very close to a boundary can differ: each database calculates GPS boundaries its own way.
