@@ -21,3 +21,12 @@ export const strays = ([
       ({ name, version }) =>
         `${name} is at ${version}, and ${first?.name ?? ''} at ${first?.version ?? ''}. Release all of them with one minor version.`,
     );
+
+/** The database packages that a page names, each one once. Throws when it names none. */
+export function databasePackages(page: string): readonly string[] {
+  const names = new Set(page.match(/@zipcodekit\/[a-z][a-z\d-]*/gu));
+  if (names.size === 0) {
+    throw new Error('The page names no @zipcodekit/<database> package.');
+  }
+  return [...names];
+}

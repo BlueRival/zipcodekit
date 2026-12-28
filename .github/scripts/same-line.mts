@@ -5,17 +5,13 @@
 //   node .github/scripts/same-line.mts
 
 import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
 import { z } from 'zod';
-import { type Released, strays } from './same-line-rules.mts';
+import { databasePackages, type Released, strays } from './same-line-rules.mts';
 
 const CLIENT =
   'https://raw.githubusercontent.com/BlueRival/zipcodekit-client/main/package.json';
 
 const versionSchema = z.object({ version: z.string() });
-const projectSchema = z.object({
-  packages: z.array(z.object({ package: z.string() })).min(1),
-});
 
 async function released(name: string, address: string): Promise<Released> {
   const answer = await fetch(address);
@@ -28,14 +24,14 @@ async function released(name: string, address: string): Promise<Released> {
 const onNpm = async (name: string): Promise<Released> =>
   await released(name, `https://registry.npmjs.org/${name}/latest`);
 
-const { packages } = projectSchema.parse(
-  parse(readFileSync('site/project.yaml', 'utf8')),
+const packages = databasePackages(
+  readFileSync('site/pages/databases/page.md', 'utf8'),
 );
 const found = strays(
   await Promise.all([
     onNpm('zipcodekit'),
     released('zipcodekit-client', CLIENT),
-    ...packages.map(async entry => await onNpm(entry.package)),
+    ...packages.map(onNpm),
   ]),
 );
 if (found.length > 0) {
