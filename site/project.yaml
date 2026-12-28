@@ -4,7 +4,7 @@ display_name: Zipcode Kit
 type: npm-package
 released: true
 categories: [location, databases, command-line]
-mascot: homing-pigeon
+mascot: homing-pigeon-us
 tag_line: Look up US ZIP codes in the database your app already uses.
 summary: With one command, Zipcode Kit loads 33,791 US ZIP codes into PostgreSQL, MongoDB, MySQL, MariaDB, Elasticsearch or OpenSearch. Your app can then look up a county or find nearby ZIP codes in your own database.
 repository: https://github.com/BlueRival/zipcodekit
