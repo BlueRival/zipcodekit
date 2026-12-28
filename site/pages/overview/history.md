@@ -1,3 +1,7 @@
+## 0.4.8 - 2026-12-28
+
+- Changed: The mascot, the homing pigeon, has the US flag on its helmet.
+
 ## 0.4.7 - 2026-12-28
 
 - Fixed: The weekly check that all packages of Zipcode Kit have the same minor version runs again.
