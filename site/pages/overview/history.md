@@ -1,3 +1,7 @@
+## 0.4.5 - 2026-12-28
+
+- Changed: The documentation says why answers very close to a boundary can differ: each database calculates GPS boundaries its own way.
+
 ## 0.4.4 - 2026-12-28
 
 - Fixed: The website shows the page about all databases.
