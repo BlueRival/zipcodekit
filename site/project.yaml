@@ -12,56 +12,54 @@ first_released: 2026
 requirements:
   Node.js: 22 or newer
 license: MIT
-pages:
-  [
-    zip-codes,
-    client,
-    postgres,
-    mongodb,
-    mysql,
-    mariadb,
-    elasticsearch,
-    opensearch,
-  ]
+pages: [zip-codes, client, databases]
+scripts: [databases.js]
+styles: [databases.css]
 needs_package: true
 packages:
   - package: '@zipcodekit/postgres'
     use: The PostgreSQL connector loads ZIP codes into tables you can search with PostGIS.
-    page: postgres
+    page: databases
+    anchor: postgres
     repository: https://github.com/BlueRival/zipcodekit-postgres-connector
     requirements:
       Node.js: 22 or newer
       PostgreSQL: with PostGIS
   - package: '@zipcodekit/mongodb'
     use: The MongoDB connector loads ZIP codes into collections in the database you name.
-    page: mongodb
+    page: databases
+    anchor: mongodb
     repository: https://github.com/BlueRival/zipcodekit-mongodb-connector
     requirements:
       Node.js: 22.24 or newer
   - package: '@zipcodekit/mysql'
     use: The MySQL connector puts ZIP codes, states and counties in separate tables in your database.
-    page: mysql
+    page: databases
+    anchor: mysql
     repository: https://github.com/BlueRival/zipcodekit-mysql-connector
     requirements:
       Node.js: 22 or newer
       MySQL: 8.0.26 or newer
   - package: '@zipcodekit/mariadb'
     use: The MariaDB connector loads ZIP codes into tables in an existing database.
-    page: mariadb
+    page: databases
+    anchor: mariadb
     repository: https://github.com/BlueRival/zipcodekit-mariadb-connector
     requirements:
       Node.js: 22 or newer
       MariaDB: 10.11 or newer
   - package: '@zipcodekit/elasticsearch'
     use: The Elasticsearch connector indexes ZIP codes and gives your app an alias for each index.
-    page: elasticsearch
+    page: databases
+    anchor: elasticsearch
     repository: https://github.com/BlueRival/zipcodekit-elasticsearch-connector
     requirements:
       Node.js: 22 or newer
       Elasticsearch: '9'
   - package: '@zipcodekit/opensearch'
     use: The OpenSearch connector gives your app an index alias for each part of the ZIP code data.
-    page: opensearch
+    page: databases
+    anchor: opensearch
     repository: https://github.com/BlueRival/zipcodekit-opensearch-connector
     requirements:
       Node.js: 22 or newer

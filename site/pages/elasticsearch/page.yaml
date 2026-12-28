@@ -1,8 +1,0 @@
-schema: 2
-type: content
-label: Elasticsearch
-title: The Elasticsearch connector for Zipcode Kit - BlueRival
-description: Index 33,791 US ZIP codes in Elasticsearch 9 with Zipcode Kit. Find nearby ZIP codes or look up the ZIP code area that contains a point.
-hero:
-  title: Load US ZIP Codes into Elasticsearch
-  lead: Zipcode Kit indexes 33,791 US ZIP codes in Elasticsearch 9 with one command. Your app can look up a ZIP code's coordinates or start with coordinates and find nearby ZIP codes.

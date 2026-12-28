@@ -1,0 +1,67 @@
+/* The database selector above each part that differs by database. databases.js makes it. */
+.zipcodekit-choice {
+  margin-block: 16px 28px;
+}
+[data-database] > .site-code-box + .site-code-box {
+  margin-block-start: 16px;
+}
+.zipcodekit-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.zipcodekit-selector legend {
+  margin-block-end: 8px;
+  padding: 0;
+  color: var(--br-color-text-primary);
+  font-weight: var(--br-font-weight-semibold);
+}
+.zipcodekit-selector label {
+  position: relative;
+  cursor: pointer;
+}
+.zipcodekit-selector input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.zipcodekit-selector span {
+  display: block;
+  padding: 10px 16px;
+  border: 1px solid var(--br-color-border-default);
+  border-radius: 999px;
+  color: var(--br-color-text-primary);
+  line-height: 1.3;
+}
+.zipcodekit-selector label:hover span {
+  border-color: var(--br-color-brand-cyan);
+}
+.zipcodekit-selector input:checked + span {
+  border-color: var(--br-color-brand-cyan);
+  background: var(--br-color-brand-cyan);
+  color: var(--br-color-brand-ink);
+  font-weight: var(--br-font-weight-semibold);
+}
+.zipcodekit-selector input:focus-visible + span {
+  outline: 3px solid var(--br-color-text-primary);
+  outline-offset: 3px;
+}
+.zipcodekit-name {
+  font-weight: var(--br-font-weight-semibold);
+}
+.zipcodekit-name[hidden],
+[data-database][hidden],
+[data-package][hidden] {
+  display: none;
+}
+/* An address that names a database opens the page at its top, not at the first part it selects. */
+[data-database][id] {
+  scroll-margin-block-start: 1000vh;
+}

@@ -18,15 +18,15 @@ The `boundaries` data gives you the outline of each ZIP code area. Find the area
 
 ### Install the connector for your database
 
-Install `zipcodekit` and a connector for PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch 3 or 2.x from 2.19. For PostgreSQL, run `npm install zipcodekit @zipcodekit/postgres`.
+Run `npm install zipcodekit @zipcodekit/<database>` with the connector name for PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch 3 or 2.x from 2.19. See [database setup](/oss/zipcodekit/databases).
 
 ### Load ZIP codes into your database
 
-Set the environment variable `ZIPCODEKIT_URL` to your database address. Use `--to` to tell Zipcode Kit which connector to use. For PostgreSQL, run `npx zipcodekit load --to postgres`.
+Set the environment variable `ZIPCODEKIT_URL` to your database address. Run `npx zipcodekit load --to <database>` with the connector name you installed, such as `mongodb`.
 
 ### Look up ZIP codes in your app
 
-Starting in version 0.3, each database package has an [app client](/oss/zipcodekit/client) for Node.js. Call `connect()` with your database address to look up ZIP codes without writing queries.
+Starting in version 0.4, each database package has an [app client](/oss/zipcodekit/client) for Node.js. Call `connect()` with your database address to look up ZIP codes without writing queries.
 
 ### Include the outlines of ZIP code areas
 
@@ -38,7 +38,7 @@ Use `--database` to choose a database in PostgreSQL, MongoDB, MySQL or MariaDB. 
 
 ### Preview the changes before you load the data
 
-Run `plan` with the same options you chose for `load`. For example, `npx zipcodekit plan --to postgres` shows which tables Zipcode Kit would create or update in PostgreSQL. The `plan` command leaves your database unchanged.
+Run `npx zipcodekit plan --to <database>` with the same options you chose for `load`. It shows what Zipcode Kit would create or update and leaves your database unchanged.
 
 ### What the load command does
 

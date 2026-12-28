@@ -1,8 +1,0 @@
-schema: 2
-type: content
-label: MySQL
-title: The MySQL connector for Zipcode Kit - BlueRival
-description: Load 33,791 US ZIP codes into MySQL with Zipcode Kit. Look up counties, search by distance or find the ZIP code area that contains a point.
-hero:
-  title: Load US ZIP Codes into MySQL
-  lead: Zipcode Kit loads 33,791 US ZIP codes into your MySQL database with one command. You can join the ZIP code tables to the addresses you already have.

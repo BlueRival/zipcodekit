@@ -34,18 +34,91 @@ The White House uses `20500`. A search for `20500` in Zipcode Kit finds no rows.
 
 ## Find stores near a customer {#nearby-stores}
 
-When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. Each record gives you one point at or near the middle of a ZIP code area. Use that point to sort your stores by distance.
+When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. Each record gives you one point at or near the middle of a ZIP code area. Zipcode Kit uses those points to measure distances between ZIP codes.
 
 Two coordinates tell you where the point is. Longitude (`lon`) measures how far east or west the point lies. Latitude (`lat`) measures how far north or south it lies. Both measurements are in degrees.
 
-The lookup examples use the PostgreSQL client, named `zips`. Every database package has the same [app client](/oss/zipcodekit/client). To try the later lookups, put them inside the `try` block before `zips` closes.
+The lookup examples use the [app client](/oss/zipcodekit/client) for your database, named `zips`. To try the later lookups, put them inside the `try` block before `zips` closes.
 
-```javascript The point for 80203
+<div class="zipcodekit-choice">
+
+<div data-database="elasticsearch">
+<p class="zipcodekit-name">Elasticsearch</p>
+
+```javascript Connect to Elasticsearch
+import { connect } from '@zipcodekit/elasticsearch';
+
+const url = 'https://user:password@localhost:9200';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mariadb">
+<p class="zipcodekit-name">MariaDB</p>
+
+```javascript Connect to MariaDB
+import { connect } from '@zipcodekit/mariadb';
+
+const url = 'mysql://user:password@localhost:3306/mydatabase?ssl={}';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mongodb">
+<p class="zipcodekit-name">MongoDB</p>
+
+```javascript Connect to MongoDB
+import { connect } from '@zipcodekit/mongodb';
+
+const url = 'mongodb://user:password@localhost:27017/mydatabase';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="mysql">
+<p class="zipcodekit-name">MySQL</p>
+
+```javascript Connect to MySQL
+import { connect } from '@zipcodekit/mysql';
+
+const url = 'mysql://user:password@localhost:3306/mydatabase?ssl={}';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="opensearch">
+<p class="zipcodekit-name">OpenSearch</p>
+
+```javascript Connect to OpenSearch
+import { connect } from '@zipcodekit/opensearch';
+
+const url = 'https://user:password@localhost:9200';
+const zips = await connect({ url });
+```
+
+</div>
+
+<div data-database="postgres">
+<p class="zipcodekit-name">PostgreSQL</p>
+
+```javascript Connect to PostgreSQL
 import { connect } from '@zipcodekit/postgres';
 
 const url = 'postgres://user:password@localhost:5432/mydatabase';
 const zips = await connect({ url });
+```
 
+</div>
+
+</div>
+
+The lookup code below is the same for all six databases. To switch databases, change the package name in the import and the database address above.
+
+```javascript The point for 80203, in every database
 try {
   console.log(await zips.find('80203'));
 } finally {
@@ -57,42 +130,43 @@ try {
 | ------- | ----------: | --------: | ------: | ------: |
 | `80203` | -104.982764 | 39.731419 | 2830222 |       0 |
 
-The last two columns give the square meters of land and water in `80203`. PostgreSQL and MySQL use `land_m2` and `water_m2` for the fields Zipcode Kit calls `landM2` and `waterM2`.
+The last two columns give the square meters of land and water in `80203`. PostgreSQL, MySQL and MariaDB use `land_m2` and `water_m2` for the fields Zipcode Kit calls `landM2` and `waterM2`.
 
 A customer typed `80203-1234` into your store finder. Use `trim()` to remove any spaces at either end. Then use `slice(0, 5)` to keep the five digits Zipcode Kit can look up.
 
-Use a query here because you need to join, or combine, the ZIP code point with your own `stores` table. In this example, `client` is a connected `pg` client for PostgreSQL with PostGIS, the extension that handles map queries.
-
-Suppose you keep your store names and locations in `stores (name text, location geography(Point, 4326))`. The `point` column in `points` holds the same coordinate as `lon` and `lat` in the data type PostGIS uses to measure distances.
-
-Pass `[zip]` separately so the query gets `80203` as the parameter `$1`. Never paste the customer's input into the SQL text.
+If you have a ZIP code for each store, call `distance()` for each pair of customer and store ZIP codes. It returns the kilometers between the two ZIP code points, or `undefined` if either ZIP code is missing from the data.
 
 ```javascript Your stores, nearest first
+const stores = [
+  { name: 'Boulder', zip: '80302' },
+  { name: 'Capitol Hill', zip: '80218' },
+  { name: 'Union Station', zip: '80202' },
+];
+
 const zip = '80203-1234'.trim().slice(0, 5);
-const { rows: stores } = await client.query(
-  `SELECT s.name, round(ST_Distance(s.location, p.point)) AS meters
-   FROM stores AS s
-   JOIN zipcodekit.points AS p ON p.zip = $1
-   ORDER BY meters`,
-  [zip],
-);
+const found = [];
+for (const store of stores) {
+  const kilometers = await zips.distance(zip, store.zip);
+  if (kilometers !== undefined) {
+    found.push({ ...store, kilometers });
+  }
+}
+found.sort((a, b) => a.kilometers - b.kilometers);
 ```
 
-The join pairs each store with the point for `80203`. `ST_Distance` measures the distance from that point to each store in meters. `round` gives you whole meters. `ORDER BY meters` puts the nearest store first.
+The example finds these distances for the three stores, rounded to one decimal place.
 
-With three example stores, the query returns these distances.
+| name          | zip     | kilometers |
+| ------------- | ------- | ---------: |
+| Capitol Hill  | `80218` |        1.0 |
+| Union Station | `80202` |        2.6 |
+| Boulder       | `80302` |       45.2 |
 
-| name          | meters |
-| ------------- | -----: |
-| Capitol Hill  |    855 |
-| Union Station |   2796 |
-| Boulder       |  39967 |
-
-If the ZIP code has no row in `points`, the query returns no stores. Ask the customer for a nearby ZIP code or their city, or show all stores.
+The example skips any store whose ZIP code is missing from `points`. If the customer's ZIP code is missing, the list is empty. Ask the customer for a nearby ZIP code or their city, or show all stores.
 
 ## How far is the store from the customer?
 
-Two customers at opposite ends of `80203` see the same distance to each store. Your app measures from the point for `80203`. The store closest to that point may be different from the one closest to a customer's home.
+Two customers at opposite ends of `80203` see the same distance to each store. Your app measures from the point for `80203` to the point for each store's ZIP code. The closest store by ZIP code may differ from the one closest to a customer's home.
 
 Half the ZIP code areas have more than 90 square kilometers of land. The largest is `99557` in Alaska, with 35,431 square kilometers of land.
 
@@ -156,16 +230,75 @@ Of the land in `80002`, 16.1 square kilometers lie in Jefferson County and 0.7 i
 
 A phone gives you longitude -104.98 and latitude 39.74. To find which ZIP code area contains the phone, you need the area's boundary. A boundary is a series of points that trace the outline of the area.
 
-The `boundary` column in `zipcodekit.boundaries` holds that shape. For `80203`, the outline takes 283 points.
+The `boundaries` part holds that shape. For `80203`, the outline takes 283 points.
 
 Zipcode Kit skips the 326 MB boundary file by default. To load all four parts, set `ZIPCODEKIT_URL` to your database address and include `boundaries` in the load command.
+
+<div class="zipcodekit-choice">
+
+<div data-database="elasticsearch">
+<p class="zipcodekit-name">Elasticsearch</p>
+
+```shell Load all four parts into Elasticsearch
+export ZIPCODEKIT_URL='https://user:password@localhost:9200'
+npx zipcodekit load --to elasticsearch --include points,states,counties,boundaries
+```
+
+</div>
+
+<div data-database="mariadb">
+<p class="zipcodekit-name">MariaDB</p>
+
+```shell Load all four parts into MariaDB
+export ZIPCODEKIT_URL='mysql://user:password@localhost:3306/mydatabase?ssl={}'
+npx zipcodekit load --to mariadb --include points,states,counties,boundaries
+```
+
+</div>
+
+<div data-database="mongodb">
+<p class="zipcodekit-name">MongoDB</p>
+
+```shell Load all four parts into MongoDB
+export ZIPCODEKIT_URL='mongodb://user:password@localhost:27017/mydatabase'
+npx zipcodekit load --to mongodb --include points,states,counties,boundaries
+```
+
+</div>
+
+<div data-database="mysql">
+<p class="zipcodekit-name">MySQL</p>
+
+```shell Load all four parts into MySQL
+export ZIPCODEKIT_URL='mysql://user:password@localhost:3306/mydatabase?ssl={}'
+npx zipcodekit load --to mysql --include points,states,counties,boundaries
+```
+
+</div>
+
+<div data-database="opensearch">
+<p class="zipcodekit-name">OpenSearch</p>
+
+```shell Load all four parts into OpenSearch
+export ZIPCODEKIT_URL='https://user:password@localhost:9200'
+npx zipcodekit load --to opensearch --include points,states,counties,boundaries
+```
+
+</div>
+
+<div data-database="postgres">
+<p class="zipcodekit-name">PostgreSQL</p>
 
 ```shell Load all four parts into PostgreSQL
 export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres --include points,states,counties,boundaries
 ```
 
-Use `containing()` to find the area that contains the phone's location.
+</div>
+
+</div>
+
+Once the boundaries are loaded, use `containing()` to find the area that contains the phone's location. The lookup code is the same for every database.
 
 ```javascript The ZIP code at the phone's coordinates
 const areas = await zips.containing({ lon: -104.98, lat: 39.74 });
@@ -182,14 +315,4 @@ The coordinates and areas come from the Census Bureau's 2026 data. The state and
 
 ## Load ZIP codes into your database
 
-[PostgreSQL](/oss/zipcodekit/postgres)
-
-[MongoDB](/oss/zipcodekit/mongodb)
-
-[MySQL](/oss/zipcodekit/mysql)
-
-[MariaDB](/oss/zipcodekit/mariadb)
-
-[Elasticsearch](/oss/zipcodekit/elasticsearch)
-
-[OpenSearch](/oss/zipcodekit/opensearch)
+[Set up Zipcode Kit for your database](/oss/zipcodekit/databases).

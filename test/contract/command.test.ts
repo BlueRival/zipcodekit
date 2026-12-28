@@ -320,14 +320,9 @@ const documented = (file: string): readonly string[] =>
 describe('the documentation', () => {
   it.each([
     ['README.md', 7],
-    ['site/pages/zip-codes/page.md', 1],
-    ['site/pages/overview/examples/loading.md', 2],
-    ['site/pages/postgres/page.md', 2],
-    ['site/pages/mongodb/page.md', 2],
-    ['site/pages/mysql/page.md', 2],
-    ['site/pages/elasticsearch/page.md', 2],
-    ['site/pages/mariadb/page.md', 2],
-    ['site/pages/opensearch/page.md', 2],
+    ['site/pages/zip-codes/page.md', 6],
+    ['site/pages/overview/examples/loading.md', 12],
+    ['site/pages/databases/page.md', 12],
   ])('shows only lines that work, in %s', async (file, count) => {
     const lines = documented(file);
     assert.equal(lines.length, count);
