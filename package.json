@@ -2,7 +2,7 @@
   "name": "zipcodekit",
   "description": "Loads US ZIP codes with their points, states, counties and boundaries into your own database.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BlueRival/zipcodekit.git"
@@ -54,12 +54,13 @@
   "files": [
     "dist",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "zod": "4.6.7"
   },
