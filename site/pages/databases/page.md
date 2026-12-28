@@ -427,42 +427,42 @@ If you need to combine ZIP code data with your own tables in one request, or you
 <div data-database="elasticsearch">
 <p class="zipcodekit-name">Elasticsearch</p>
 
-The [Elasticsearch package README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has query examples and lists every index.
+The [Elasticsearch package README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has query examples and lists every index. The package is [`@zipcodekit/elasticsearch` on npm](https://www.npmjs.com/package/@zipcodekit/elasticsearch).
 
 </div>
 
 <div data-database="mariadb">
 <p class="zipcodekit-name">MariaDB</p>
 
-The [MariaDB package README](https://github.com/BlueRival/zipcodekit-mariadb-connector/blob/main/README.md) has query examples and lists every table.
+The [MariaDB package README](https://github.com/BlueRival/zipcodekit-mariadb-connector/blob/main/README.md) has query examples and lists every table. The package is [`@zipcodekit/mariadb` on npm](https://www.npmjs.com/package/@zipcodekit/mariadb).
 
 </div>
 
 <div data-database="mongodb">
 <p class="zipcodekit-name">MongoDB</p>
 
-The [MongoDB package README](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md) has query examples and lists every collection.
+The [MongoDB package README](https://github.com/BlueRival/zipcodekit-mongodb-connector/blob/main/README.md) has query examples and lists every collection. The package is [`@zipcodekit/mongodb` on npm](https://www.npmjs.com/package/@zipcodekit/mongodb).
 
 </div>
 
 <div data-database="mysql">
 <p class="zipcodekit-name">MySQL</p>
 
-The [MySQL package README](https://github.com/BlueRival/zipcodekit-mysql-connector/blob/main/README.md) has query examples and lists every table.
+The [MySQL package README](https://github.com/BlueRival/zipcodekit-mysql-connector/blob/main/README.md) has query examples and lists every table. The package is [`@zipcodekit/mysql` on npm](https://www.npmjs.com/package/@zipcodekit/mysql).
 
 </div>
 
 <div data-database="opensearch">
 <p class="zipcodekit-name">OpenSearch</p>
 
-The [OpenSearch package README](https://github.com/BlueRival/zipcodekit-opensearch-connector/blob/main/README.md) has query examples and lists every index.
+The [OpenSearch package README](https://github.com/BlueRival/zipcodekit-opensearch-connector/blob/main/README.md) has query examples and lists every index. The package is [`@zipcodekit/opensearch` on npm](https://www.npmjs.com/package/@zipcodekit/opensearch).
 
 </div>
 
 <div data-database="postgres">
 <p class="zipcodekit-name">PostgreSQL</p>
 
-The [PostgreSQL package README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has query examples and lists every table.
+The [PostgreSQL package README](https://github.com/BlueRival/zipcodekit-postgres-connector/blob/main/README.md) has query examples and lists every table. The package is [`@zipcodekit/postgres` on npm](https://www.npmjs.com/package/@zipcodekit/postgres).
 
 </div>
 
