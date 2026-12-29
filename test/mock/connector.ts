@@ -110,6 +110,11 @@ export function queriesOf(read: () => Memory, tables?: Tables): Queries {
         found === undefined ? undefined : { lon: found.lon, lat: found.lat },
       );
     },
+    async tags(zip) {
+      return await Promise.resolve(
+        points().find(record => record.zip === zip)?.tags,
+      );
+    },
     async inState(state) {
       return await Promise.resolve(
         batches('states')

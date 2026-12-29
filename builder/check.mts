@@ -33,6 +33,13 @@ function wrongNumbers(
 ): readonly string[] {
   const numbers = [
     ['ZIPs', points.size, expected.zips],
+    ['ZIPs with an area', boundaries.size, expected.withArea],
+    ['ZIPs without a state', points.size - states.size, expected.withoutState],
+    [
+      'ZIPs without a county',
+      points.size - counties.size,
+      expected.withoutCounty,
+    ],
     ['ZIPs in several states', several(states), expected.inSeveralStates],
     ['ZIPs in several counties', several(counties), expected.inSeveralCounties],
     ['ZIPs with several points', several(points), 0],
@@ -49,12 +56,8 @@ function wrongNumbers(
 function wrongZips(counts: Counts): readonly string[] {
   const { points } = counts;
   return (['states', 'counties', 'boundaries'] as const)
-    .filter(
-      file =>
-        counts[file].size !== points.size ||
-        [...counts[file].keys()].some(zip => !points.has(zip)),
-    )
-    .map(file => `The ZIPs of ${file} are not the ZIPs of points.`);
+    .filter(file => [...counts[file].keys()].some(zip => !points.has(zip)))
+    .map(file => `A ZIP of ${file} is not in points.`);
 }
 
 /** Each thing that is wrong, one line each. None when the records are complete. */

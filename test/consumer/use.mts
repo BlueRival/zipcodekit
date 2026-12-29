@@ -6,6 +6,8 @@ import {
   ConnectorError,
   type Load,
   PARTS,
+  type Tag,
+  TAGS,
 } from 'zipcodekit';
 import { connectorTests, type TestTarget } from 'zipcodekit/test-kit';
 
@@ -15,7 +17,8 @@ function count(batch: Batch): number {
       return batch.records.flatMap(record => record.geometry.coordinates)
         .length;
     case 'points':
-      return batch.records.filter(record => record.lat > 0).length;
+      return batch.records.filter(record => record.tags.includes('po-box'))
+        .length;
     case 'states':
     case 'counties':
       return batch.records.length;
@@ -56,6 +59,9 @@ export const connect: Connect = async (url, destination = {}) =>
       await Promise.resolve();
     },
   });
+
+export const isTag = (text: string): boolean =>
+  TAGS.some((tag: Tag) => tag === text);
 
 export const names = (target: TestTarget): readonly string[] =>
   connectorTests(target).map(test => test.name);

@@ -96,7 +96,7 @@ const areas = { landM2: 1, waterM2: 0 };
 
 const points = (...zips: readonly string[]): Batch => ({
   part: 'points',
-  records: zips.map(zip => ({ zip, lon: 0, lat: 0, ...areas })),
+  records: zips.map(zip => ({ zip, lon: 0, lat: 0, ...areas, tags: [] })),
 });
 
 async function loadWith(

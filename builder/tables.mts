@@ -41,7 +41,8 @@ const STATE_DIGITS = 2;
 const byText = (one: string, other: string): number =>
   one < other ? -1 : Number(one > other);
 
-function readTable<Schema extends z.ZodType>(
+/** The rows of a table, each checked. */
+export function readTable<Schema extends z.ZodType>(
   text: string,
   schema: Schema,
 ): readonly z.output<Schema>[] {
@@ -70,6 +71,7 @@ export function readPoints(text: string): readonly PointRecord[] {
     lat: row.INTPTLAT,
     landM2: row.ALAND,
     waterM2: row.AWATER,
+    tags: [],
   }));
 }
 
@@ -106,6 +108,33 @@ function sumByState(
   return [...sums.values()];
 }
 
+/** The names that the records of a state and a county need. */
+export interface Names {
+  readonly states: ReadonlyMap<
+    string,
+    Readonly<Pick<StateRecord, 'fips' | 'name'>>
+  >;
+  readonly counties: ReadonlyMap<string, string>;
+}
+
+const byZipAndCounty = (one: CountyRecord, other: CountyRecord): number =>
+  byText(one.zip + one.county, other.zip + other.county);
+
+const namesOf = (
+  states: ReadonlyMap<string, State>,
+  counties: readonly z.output<typeof countySchema>[],
+): Names => ({
+  states: new Map(
+    [...states.values()].map(state => [
+      state.STATE,
+      { fips: state.STATEFP, name: state.STATE_NAME },
+    ]),
+  ),
+  counties: new Map(
+    counties.map(row => [row.GEOID_COUNTY_20, row.NAMELSAD_COUNTY_20]),
+  ),
+});
+
 /** The counties and the states of each ZIP, sorted, with the area it has in each. */
 export function readPlaces(
   countyText: string,
@@ -113,11 +142,13 @@ export function readPlaces(
 ): {
   readonly counties: readonly CountyRecord[];
   readonly states: readonly StateRecord[];
+  readonly names: Names;
 } {
   const states = new Map(
     readTable(stateText, stateSchema).map(state => [state.STATEFP, state]),
   );
-  const counties = readTable(countyText, countySchema)
+  const rows = readTable(countyText, countySchema);
+  const counties = rows
     .filter(row => row.GEOID_ZCTA5_20 !== '')
     .map(row => ({
       zip: row.GEOID_ZCTA5_20,
@@ -127,8 +158,10 @@ export function readPlaces(
       landM2: row.AREALAND_PART,
       waterM2: row.AREAWATER_PART,
     }))
-    .toSorted((one, other) =>
-      byText(one.zip + one.county, other.zip + other.county),
-    );
-  return { counties, states: sumByState(counties, states) };
+    .toSorted(byZipAndCounty);
+  return {
+    counties,
+    states: sumByState(counties, states),
+    names: namesOf(states, rows),
+  };
 }

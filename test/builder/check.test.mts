@@ -14,7 +14,14 @@ const COMPLETE = {
   counties: zips('00601', '00601', '30165', '30165'),
   boundaries: zips('30165', '00601'),
 };
-const EXPECTED = { zips: 2, inSeveralStates: 1, inSeveralCounties: 2 };
+const EXPECTED = {
+  zips: 2,
+  withArea: 2,
+  withoutState: 0,
+  withoutCounty: 0,
+  inSeveralStates: 1,
+  inSeveralCounties: 2,
+};
 
 describe('problems', () => {
   it('finds none in complete records', () => {
@@ -23,7 +30,7 @@ describe('problems', () => {
 
   it('names each number that is not the expected one', () => {
     assert.deepEqual(
-      problems(COMPLETE, { zips: 3, inSeveralStates: 0, inSeveralCounties: 2 }),
+      problems(COMPLETE, { ...EXPECTED, zips: 3, inSeveralStates: 0 }),
       ['ZIPs: 2, not 3.', 'ZIPs in several states: 1, not 0.'],
     );
   });
@@ -31,8 +38,31 @@ describe('problems', () => {
   it('finds a ZIP that one file has and the points do not', () => {
     assert.deepEqual(
       problems({ ...COMPLETE, boundaries: zips('30165', '99999') }, EXPECTED),
-      ['The ZIPs of boundaries are not the ZIPs of points.'],
+      ['A ZIP of boundaries is not in points.'],
     );
+  });
+
+  it('counts the ZIPs that have no area, state or county', () => {
+    const records = {
+      ...COMPLETE,
+      points: zips('00601', '30165', '20500', '96940'),
+      states: zips('00601', '30165', '30165', '20500'),
+    };
+    assert.deepEqual(
+      problems(records, {
+        ...EXPECTED,
+        zips: 4,
+        withoutState: 1,
+        withoutCounty: 2,
+      }),
+      [],
+    );
+    assert.deepEqual(problems(records, { ...EXPECTED, withArea: 3 }), [
+      'ZIPs: 4, not 2.',
+      'ZIPs with an area: 2, not 3.',
+      'ZIPs without a state: 1, not 0.',
+      'ZIPs without a county: 2, not 0.',
+    ]);
   });
 
   it('finds a boundary that is there twice', () => {

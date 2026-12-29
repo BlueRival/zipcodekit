@@ -21,4 +21,6 @@ export {
   type Position,
   type Ring,
   type StateRecord,
+  type Tag,
+  TAGS,
 } from './records.ts';

@@ -1,7 +1,7 @@
 // Random records for the tests of a real database, most of them ordinary, and many at the edge of what the
 // core allows. The same seed gives the same records again.
 
-import type { PointRecord, StateRecord } from './records.ts';
+import type { PointRecord, StateRecord, Tag } from './records.ts';
 
 export type Random = (below: number) => number;
 
@@ -93,12 +93,23 @@ const randomZips = (random: Random): readonly string[] => {
   );
 };
 
+const TAGS: readonly [readonly Tag[], ...(readonly (readonly Tag[])[])] = [
+  [],
+  ['standard'],
+  ['po-box'],
+  ['single-organization'],
+  ['military'],
+  ['military', 'apo'],
+  ['military', 'dpo'],
+];
+
 export const randomPoints = (random: Random): readonly PointRecord[] =>
   randomZips(random).map(zip => ({
     zip,
     lon: degrees(random, 180),
     lat: degrees(random, 90),
     ...randomAreas(random),
+    tags: TAGS[random(TAGS.length)] ?? [],
   }));
 
 export const randomStates = (random: Random): readonly StateRecord[] =>
