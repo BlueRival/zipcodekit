@@ -74,8 +74,7 @@ export const recordSchemas = {
    * has the point of its place, and 0 for its land and its water.
    */
   points: z
-    // Format 1 has no tags.
-    .strictObject({ zip, lon, lat, ...areas, tags: tagsSchema.default([]) })
+    .strictObject({ zip, lon, lat, ...areas, tags: tagsSchema })
     .readonly(),
   /** A state that the ZIP is in, and how much of the ZIP is there. `fips` has two digits. */
   states: z

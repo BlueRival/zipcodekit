@@ -12,7 +12,7 @@ Zipcode Kit is a command-line tool. It loads `points`, `states` and `counties` b
 
 The last line of a US address can read `Denver, CO 80203`. Denver is the city. The two letters `CO` stand for the state of Colorado. The ZIP code is `80203`.
 
-The US Postal Service has assigned ZIP codes since 1963 to sort and deliver mail. ZIP means Zone Improvement Plan. Other countries call the same idea a postcode or postal code.
+The US Postal Service assigns ZIP codes to sort and deliver mail. ZIP means Zone Improvement Plan. Other countries call the same idea a postcode or postal code.
 
 The first digit gives you a rough idea of the region. A `0` can mean the Northeast. A `9` can mean the West Coast, Alaska or Hawaii. To find the state, look up all five digits in `states`.
 
@@ -20,21 +20,36 @@ The first digit gives you a rough idea of the region. A `0` can mean the Northea
 
 A customer in Boston enters `02108`. If your app converts the entry to a number, the database gets `2108`. The lookup fails. Store ZIP codes as text to keep the first zero.
 
-In Zipcode Kit, 2,583 ZIP codes start with zero. You'll find them in the northeastern US and Puerto Rico.
+In Zipcode Kit, 3,197 ZIP codes start with zero. You'll find them in the northeastern US and Puerto Rico.
 
 A customer might enter `80203-1234`. The longer form is called ZIP+4. The last four digits identify a smaller part of the delivery area, such as one side of a street. Zipcode Kit has only the first five digits, so look up `80203`.
 
-## Why a real ZIP code can return no rows
+## ZIP code types and map areas
 
-The US Postal Service doesn't publish a map of ZIP code areas. The US Census Bureau draws an estimate of the area each ZIP code covers. The Bureau calls each estimate a ZIP Code Tabulation Area, or ZCTA.
+The US Postal Service doesn't publish a map of ZIP code areas. The US Census Bureau draws rough areas for some ZIP codes. The Bureau calls each area a ZIP Code Tabulation Area, or ZCTA.
 
-Zipcode Kit loads those Census areas. Some ZIP codes serve only one large organization. Others serve only PO boxes, the mailboxes people rent at a post office. Both kinds can be missing from the map.
+Zipcode Kit has points for ZIP codes with and without a Census area. A ZIP code without an area has a location from GeoNames, but the point can be shared by many ZIP codes in the same city.
 
-The White House uses `20500`. A search for `20500` in Zipcode Kit finds no rows. If your checkout requires a match, someone with a valid address can get stuck. Let the customer enter the address even when the lookup fails.
+Every point has a `tags` list that tells you what kind of mail delivery the ZIP code is for, when that type is known.
+
+| Tag                   | Where mail goes                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `standard`            | Homes and businesses on streets.                                                                                          |
+| `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |
+| `single-organization` | One organization, such as a company, university or government office.                                                     |
+| `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |
+
+No ZIP codes have `single-organization` or `military` tags. An empty `tags` list means the type is unknown. The list alone can't tell you whether a ZIP code is valid.
+
+The White House uses `20500`. The lookup gives you longitude -77.0355 and latitude 38.8946, with no area and an empty `tags` list.
+
+Denver's `80201` also has no area. Its point is at longitude -104.8568 and latitude 39.7263, with tags `["po-box"]`.
+
+A lookup that finds nothing doesn't prove that a ZIP code is wrong. Let the customer enter the address even when the lookup fails.
 
 ## Find stores near a customer {#nearby-stores}
 
-When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. Each record gives you one point at or near the middle of a ZIP code area. Zipcode Kit uses those points to measure distances between ZIP codes.
+When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. For a ZIP code with an area, the point is at or near the middle of that area. Zipcode Kit measures distances between ZIP codes using their points.
 
 Two coordinates tell you where the point is. Longitude (`lon`) measures how far east or west the point lies. Latitude (`lat`) measures how far north or south it lies. Both measurements are in degrees.
 
@@ -126,11 +141,13 @@ try {
 }
 ```
 
-| zip     |         lon |       lat |  landM2 | waterM2 |
-| ------- | ----------: | --------: | ------: | ------: |
-| `80203` | -104.982764 | 39.731419 | 2830222 |       0 |
+| zip     |         lon |       lat |  landM2 | waterM2 | tags           |
+| ------- | ----------: | --------: | ------: | ------: | -------------- |
+| `80203` | -104.982764 | 39.731419 | 2830222 |       0 | `["standard"]` |
 
-The last two columns give the square meters of land and water in `80203`. PostgreSQL, MySQL and MariaDB use `land_m2` and `water_m2` for the fields Zipcode Kit calls `landM2` and `waterM2`.
+The `landM2` and `waterM2` fields give the square meters of land and water in `80203`. PostgreSQL, MySQL and MariaDB use `land_m2` and `water_m2` for those fields.
+
+The `tags` field is a list of text that describes the type of ZIP code when known.
 
 A customer typed `80203-1234` into your store finder. Use `trim()` to remove any spaces at either end. Then use `slice(0, 5)` to keep the five digits Zipcode Kit can look up.
 
@@ -168,22 +185,25 @@ The example skips any store whose ZIP code is missing from `points`. If the cust
 
 Two customers at opposite ends of `80203` see the same distance to each store. Your app measures from the point for `80203` to the point for each store's ZIP code. The closest store by ZIP code may differ from the one closest to a customer's home.
 
+ZIP codes without an area often share a point. The distance between two of these ZIP codes in the same city can be 0 kilometers.
+
 Half the ZIP code areas have more than 90 square kilometers of land. The largest is `99557` in Alaska, with 35,431 square kilometers of land.
 
 Zipcode Kit has no city names or street addresses. It can't give you the coordinates of a customer's home from a street address.
 
 ## Which ZIP code points are near a store?
 
-Suppose your store is at longitude -104.98 and latitude 39.74. You want all the ZIP code points within 2 kilometers. Most map queries take longitude first.
+Suppose your store is at longitude -104.98 and latitude 39.74. You want ZIP code points within 2 kilometers. Most map queries take longitude first.
 
-Pass the distance to `near()` in kilometers.
+Pass the distance to `near()` in kilometers. The `landM2 > 0` filter keeps ZIP codes with land area. Leave the filter out to also get nearby ZIP codes without an area.
 
 ```javascript ZIP code points within 2 kilometers
 const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 2);
-console.log(nearby.map(({ zip }) => zip));
+const withArea = nearby.filter(({ landM2 }) => landM2 > 0);
+console.log(withArea.map(({ zip }) => zip));
 ```
 
-The lookup returns `80264`, `80290`, `80203`, `80293`, `80218`, `80294` and `80202`, in that order. The point for `80264` is closest to the store. The store itself is in `80203`.
+The filtered list is `80264`, `80290`, `80203`, `80293`, `80218`, `80294` and `80202`, in that order. Of these points, `80264` is closest to the store. The store itself is in `80203`.
 
 ## Fill in the state and county on a delivery form {#delivery-form}
 
@@ -208,6 +228,8 @@ for (const zip of ['80203', '80002']) {
 | `80002`  | Colorado     | Adams County     |
 
 For `80203`, fill in Colorado and Denver County. For `80002`, fill in Colorado and ask the customer to choose a county. If your form always takes the first row, a customer in Adams County gets Jefferson County.
+
+A ZIP code can have a state record and no county record. If `states()` finds a state and `counties()` returns an empty list, use the state. Let the customer enter the county if the form needs one.
 
 ## How to read the state and county records
 
@@ -298,20 +320,30 @@ npx zipcodekit load --to postgres --include points,states,counties,boundaries
 
 </div>
 
-Once the boundaries are loaded, use `containing()` to find the area that contains the phone's location. The lookup code is the same for every database.
+Once the boundaries are loaded, use `containing()` to find the area that contains the phone's location. The method never returns ZIP codes without an area. The lookup code is the same for every database.
 
 ```javascript The ZIP code at the phone's coordinates
 const areas = await zips.containing({ lon: -104.98, lat: 39.74 });
 console.log(areas);
 ```
 
-The phone is in `80203`. The points for `80264` and `80290` are closer to the phone than the point for `80203`. A phone app that picks the nearest point would show `80264`.
+The phone is in the area for `80203`. The nearest point is 412 meters away. It's shared by 13 Denver ZIP codes that have no area.
+
+Among ZIP codes with an area, the nearest points are for `80264`, `80290` and `80203`, in that order. Choosing the nearest point gives you the wrong ZIP code.
 
 ## Which places and years the data covers
 
-Zipcode Kit covers 33,791 ZIP codes in the 50 US states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa and the Northern Mariana Islands. It has no postal codes for other countries.
+Zipcode Kit covers 41,202 ZIP codes across the 50 US states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa, the Northern Mariana Islands and the countries below.
 
-The coordinates and areas come from the Census Bureau's 2026 data. The state and county matches use the Bureau's 2020 data.
+Palau, the Marshall Islands and the Federated States of Micronesia are countries that use US ZIP codes. They appear in `states` as `PW`, `MH` and `FM`, in that order, and have no county records.
+
+The US Census Bureau's 2026 data supplies coordinates, sizes and boundaries for ZIP codes with an area. The state and county matches for those areas use the Bureau's 2020 data.
+
+GeoNames supplies locations for ZIP codes without an area. Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations.
+
+The Census Bureau and IRS data are in the public domain. The published `manifest.json` lists the source of each field.
+
+GeoNames data uses the [Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/). The required credit is GeoNames, https://www.geonames.org. Include that credit if you republish the data.
 
 ## Load ZIP codes into your database
 

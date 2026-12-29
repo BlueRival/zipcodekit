@@ -96,27 +96,31 @@ Open one client when your app starts. It keeps its database connections open and
 
 Zipcode Kit loads `points`, `states` and `counties` by default. To add `boundaries`, the outlines of ZIP code areas, pass `--include points,states,counties,boundaries` to `load`.
 
-| Method                    | What it returns                                                                  | Part it needs |
-| ------------------------- | -------------------------------------------------------------------------------- | ------------- |
-| `find(zip)`               | The ZIP code, a point in its area and its land and water sizes in square meters. | `points`      |
-| `near(place, kilometers)` | ZIP codes whose points are within that distance, nearest first.                  | `points`      |
-| `distance(from, to)`      | The distance in kilometers between the points of two ZIP codes.                  | `points`      |
-| `states(zip)`             | States the ZIP code is in, with the most ZIP code land first.                    | `states`      |
-| `inState(state)`          | ZIP codes in a state, in ZIP code order. Pass the state's two letters.           | `states`      |
-| `counties(zip)`           | Counties the ZIP code is in, with the most ZIP code land first.                  | `counties`    |
-| `inCounty(county)`        | ZIP codes in a county, in ZIP code order. Pass the county's five digits.         | `counties`    |
-| `containing(place)`       | ZIP codes whose areas contain the place, in ZIP code order.                      | `boundaries`  |
-| `boundary(zip)`           | The ZIP code's outline in GeoJSON, a format for geographic data.                 | `boundaries`  |
-| `loaded()`                | The parts in the database and the year of each.                                  | None          |
-| `close()`                 | No value. It closes the database connections.                                    | None          |
+| Method                    | What it returns                                                             | Part it needs |
+| ------------------------- | --------------------------------------------------------------------------- | ------------- |
+| `find(zip)`               | The ZIP code, its point, land and water sizes in square meters, and `tags`. | `points`      |
+| `near(place, kilometers)` | ZIP codes within that distance by point, nearest first, with `tags`.        | `points`      |
+| `distance(from, to)`      | The distance in kilometers between the points of two ZIP codes.             | `points`      |
+| `states(zip)`             | States the ZIP code is in, with the most ZIP code land first.               | `states`      |
+| `inState(state)`          | ZIP codes in a state, in ZIP code order. Pass the state's two letters.      | `states`      |
+| `counties(zip)`           | Counties the ZIP code is in, with the most ZIP code land first.             | `counties`    |
+| `inCounty(county)`        | ZIP codes in a county, in ZIP code order. Pass the county's five digits.    | `counties`    |
+| `containing(place)`       | ZIP codes whose areas contain the place, in ZIP code order.                 | `boundaries`  |
+| `boundary(zip)`           | The ZIP code's outline in GeoJSON, a format for geographic data.            | `boundaries`  |
+| `loaded()`                | The parts in the database and the year of each.                             | None          |
+| `close()`                 | No value. It closes the database connections.                               | None          |
 
 Pass a place as `{ lon, lat }`. Longitude (`lon`) measures how far east or west a place is. Latitude (`lat`) measures how far north or south it is. Both are in degrees.
 
-If a ZIP code is missing from the data, `find()`, `distance()` and `boundary()` return `undefined`. Lookups that return lists can return an empty list.
+The `find()` and `near()` results include `tags`, a list of text that describes the ZIP code type when known.
+
+If a ZIP code is missing from the data, `find()`, `distance()` and `boundary()` return `undefined`. That's also what `boundary()` returns for a ZIP code without an area. Lookups that return lists can return an empty list.
 
 ## Find ZIP codes near a place
 
 Call `near({ lon: -104.98, lat: 39.74 }, 2)` to find ZIP code points within 2 kilometers of a place. Each result includes `kilometers`, the distance from the place to the ZIP code's point.
+
+The `near()` results can include ZIP codes without an area. Their `landM2` and `waterM2` are both 0. Keep results with `landM2 > 0` if you only want ZIP codes with land area.
 
 ## Fill in the state and county on a form
 

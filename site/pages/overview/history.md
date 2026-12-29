@@ -1,3 +1,10 @@
+## 0.5.1 - 2026-12-29
+
+- Added: Zipcode Kit loads 7,411 more ZIP codes, such as those for PO boxes and for single organizations. There are 41,202 now. The new ones have a location, but no area and no boundary.
+- Added: each ZIP code has tags that say who gets mail there, `standard` or `po-box`, when the type is known.
+- Changed: a search for ZIP codes near a place also finds ZIP codes without an area. Keep those with land above 0 to leave them out.
+- Upgrade: load the data with this version first, then update the connector in your app. The 0.5 client refuses to look up points in data that 0.4 loaded.
+
 ## 0.5.0 - 2026-12-29
 
 - Added: The points have `tags`, a list with the type of the ZIP code. It is empty until the data with every ZIP code is out.

@@ -84,7 +84,7 @@ npx zipcodekit plan --to postgres
 
 ### Load the ZIP code points
 
-To search by distance, you only need the 33,791 ZIP code points. Use `--include points` to load that part by itself.
+To search by distance, you only need the 41,202 ZIP code points. Use `--include points` to load that part by itself.
 
 <div class="zipcodekit-choice">
 

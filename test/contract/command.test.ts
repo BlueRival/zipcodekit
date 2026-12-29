@@ -73,6 +73,7 @@ function releaseFiles(
   const manifest = {
     format: 2,
     year: 2026,
+    revision: 1,
     files: described,
     sources: {},
   };
