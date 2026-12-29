@@ -1,3 +1,8 @@
+## 0.5.2 - 2026-12-29
+
+- The README shows how to look up ZIP codes with the client instead of SQL.
+- Corrected examples, counts, load times and version rules in the documentation. A test now runs every example on the released data.
+
 ## 0.5.1 - 2026-12-29
 
 - Added: Zipcode Kit loads 7,411 more ZIP codes, such as those for PO boxes and for single organizations. There are 41,202 now. The new ones have a location, but no area and no boundary.

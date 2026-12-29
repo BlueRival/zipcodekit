@@ -1,6 +1,6 @@
 ## One ZIP code interface for all six databases {#same}
 
-If your app moves to another database, change the package name in the import and the database address. The rest of the app stays the same. All six Zipcode Kit packages for Node.js have the same ZIP code methods, arguments, records, result order and errors.
+All six Zipcode Kit packages for Node.js have the same ZIP code methods, arguments, records, result order and errors.
 
 Before each release, every package runs the same set of tests against its own real database.
 
@@ -56,7 +56,13 @@ Install PostGIS on the PostgreSQL server. The load enables it in the database if
 
 ## Load ZIP codes into your database {#load}
 
-On the machine that loads the data, install both `zipcodekit` and the package for your database. Set `ZIPCODEKIT_URL` to the database address so the load command itself contains no password. A machine that only runs your app needs just the database package.
+On the machine that loads the data, install `zipcodekit` and the package for your database. A machine that only runs your app needs just the database package.
+
+Set `ZIPCODEKIT_URL` to the database address so the load command itself contains no password.
+
+Node.js refuses a TLS connection when the server uses a certificate it made itself. This is common on your own computer. The examples use TLS with `https://` or with `?ssl={}` for MySQL and MariaDB.
+
+Set `NODE_EXTRA_CA_CERTS` to the file with the certificate of the server's certificate authority. Set it for both the load command and your app.
 
 Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
 
@@ -136,7 +142,7 @@ To see what a load would change before you run it, use `plan` in place of `load`
 
 ## Connect from your app {#connect}
 
-Give the app's database user read access to the ZIP code data. The app needs only that permission for lookups.
+Give the app's database user read access to the ZIP code data.
 
 <div class="zipcodekit-choice">
 
@@ -214,18 +220,19 @@ const zips = await connect({ url });
 
 </div>
 
-The second block is the same for every database. To switch databases, change the package name in the import and the database address above.
+Use the same lookup code below for any of the six databases. To switch databases, change the package name in the import and the database address above.
 
 ```javascript Find nearby ZIP codes, in every database
 try {
   const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 5);
-  console.log(nearby.map(({ zip }) => zip));
+  console.log(nearby.length);
+  // 33
 } finally {
   await zips.close();
 }
 ```
 
-The lookup finds ZIP code points within 5 kilometers of longitude -104.98 and latitude 39.74, nearest first.
+The example prints how many ZIP code points are within 5 kilometers of longitude -104.98 and latitude 39.74. It counts ZIP codes with and without an area.
 
 ## Choose where the data goes {#names}
 
@@ -338,7 +345,9 @@ const zips = await connect({
 <div data-database="postgres">
 <p class="zipcodekit-name">PostgreSQL</p>
 
-By default, the `zipcodekit` schema, a group of tables, holds `points`, `states`, `counties` and `boundaries` when loaded. `--database maps` uses the existing `maps` database. Only PostgreSQL supports `--schema`, and the load creates the named schema if it is missing.
+By default, the `zipcodekit` schema, a group of tables, holds `points`, `states`, `counties` and `boundaries` when loaded.
+
+`--database maps` uses the existing `maps` database. Only PostgreSQL supports `--schema`, and the load creates the named schema if it's missing.
 
 In a schema you name, the default table names start with `zipcodekit_`, as in `geo.zipcodekit_counties`. The command uses the `geo` schema and sets custom names for the points and states tables.
 
@@ -422,7 +431,7 @@ All tables change in one transaction. Views and foreign keys keep working.
 
 The nearest ZIP code point can belong to a neighboring ZIP code. Use `--include points,states,counties,boundaries` to load the fourth part, `boundaries`, a 326 MB download. The outlines are estimates from the US Census Bureau.
 
-Once the outlines are loaded, call `zips.containing({ lon: -104.98, lat: 39.74 })` to find the area that contains that place. The call is the same for all six databases.
+Once the outlines are loaded, call `containing()` with the longitude and latitude of the place.
 
 ## When you need a database query {#queries}
 
@@ -433,7 +442,9 @@ If you need to combine ZIP code data with your own tables in one request, or you
 <div data-database="elasticsearch">
 <p class="zipcodekit-name">Elasticsearch</p>
 
-The [Elasticsearch package README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has query examples and lists every index. The package is [`@zipcodekit/elasticsearch` on npm](https://www.npmjs.com/package/@zipcodekit/elasticsearch).
+The [Elasticsearch package README](https://github.com/BlueRival/zipcodekit-elasticsearch-connector/blob/main/README.md) has query examples and lists every index.
+
+Get [`@zipcodekit/elasticsearch` on npm](https://www.npmjs.com/package/@zipcodekit/elasticsearch).
 
 </div>
 
