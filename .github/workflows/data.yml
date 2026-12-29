@@ -1,7 +1,8 @@
 name: Data
 
 # Builds the data files of the year in builder/sources.json, and publishes them as the GitHub
-# release data-<year>, apart from the releases of the package. Runs by hand, once a year:
+# release data-<year>, or data-<year>.2 for the second one of a year, apart from the releases of
+# the package. Runs by hand, once a year:
 #   gh workflow run data.yml
 # .agents/data-year.md has the steps.
 on:
@@ -71,7 +72,7 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          year="$(jq -er .year data/manifest.json)"
+          year="$(jq -er 'if .revision == 1 then "\(.year)" else "\(.year).\(.revision)" end' data/manifest.json)"
           jq -r '"ZIP code data for \(.year), format \(.format).\n", (.files[] | "- `\(.file)`: \(.records) records"), "\nSources:\n", (.sources[] | "- [\(.name)](\(.url)), \(.credit)")' \
             data/manifest.json > notes.md
           gh release create "data-$year" --repo "$REPO" --target "$SHA" --latest=false \

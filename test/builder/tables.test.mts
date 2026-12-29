@@ -33,6 +33,7 @@ describe('readPoints', () => {
         lat: 18.180621,
         landM2: 166744424,
         waterM2: 795116,
+        tags: [],
       },
     ]);
   });

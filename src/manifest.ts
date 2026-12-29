@@ -16,6 +16,8 @@ export const sourceSchema = z.strictObject({
   vintage: z.string().regex(/^\d{4}$/u),
   url: z.url({ protocol: /^https$/u }),
   sha256,
+  license: text,
+  credit: text,
 });
 
 const fileSchema = z
@@ -24,8 +26,10 @@ const fileSchema = z
     records: z.int().min(1),
     bytes: z.int().min(1),
     sha256,
-    /** The name of the source of each field. */
-    fields: z.record(text, text).readonly(),
+    /** The names of the sources of each field. Format 1 has one name. */
+    fields: z
+      .record(text, z.union([text, z.array(text).min(1).readonly()]))
+      .readonly(),
   })
   .readonly();
 
@@ -40,15 +44,13 @@ const files = {
 
 export const manifestSchema = z
   .strictObject({
-    format: z.literal(FORMAT),
+    // The data that is out has format 1.
+    format: z.union([z.literal(1), z.literal(FORMAT)]),
     year: z.int().min(2020).max(2100),
+    /** Counts the releases of a year. The first has no number. */
+    revision: z.int().min(1).default(1),
     files: z.strictObject(files).readonly(),
-    sources: z
-      .record(
-        text,
-        sourceSchema.extend({ license: text, credit: text }).readonly(),
-      )
-      .readonly(),
+    sources: z.record(text, sourceSchema.readonly()).readonly(),
   })
   .readonly();
 

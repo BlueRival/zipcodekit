@@ -17,7 +17,10 @@ import {
   sourcesSchema,
 } from './manifest.mts';
 import { toMultiPolygon } from './polygons.mts';
-import type { BoundaryRecord, Part, PointRecord } from '../src/records.ts';
+import overridesFile from './overrides.json' with { type: 'json' };
+import { overridesSchema, type Places, withOverrides } from './overrides.mts';
+import { mergePlaces } from './postal.mts';
+import type { BoundaryRecord, Part } from '../src/records.ts';
 import sourcesFile from './sources.json' with { type: 'json' };
 import { readColumn, readShapes } from './shapefile.mts';
 import { readPlaces, readPoints } from './tables.mts';
@@ -48,30 +51,43 @@ async function getSources(
   { sources }: Sources,
   downloads: string,
 ): Promise<Archives> {
-  const [points, counties, states, boundaries] = await Promise.all([
-    getSource(sources.points, downloads),
-    getSource(sources.counties, downloads),
-    getSource(sources.states, downloads),
-    getSource(sources.boundaries, downloads),
-  ]);
-  return { points, counties, states, boundaries };
+  const [points, counties, states, boundaries, places, addresses] =
+    await Promise.all([
+      getSource(sources.points, downloads),
+      getSource(sources.counties, downloads),
+      getSource(sources.states, downloads),
+      getSource(sources.boundaries, downloads),
+      getSource(sources.places, downloads),
+      getSource(sources.addresses, downloads),
+    ]);
+  return { points, counties, states, boundaries, places, addresses };
 }
 
-// The records of the three small files, and the ZIP of each boundary, in memory.
-async function readRecords(archives: Archives): Promise<
-  ReturnType<typeof readPlaces> & {
-    readonly points: readonly PointRecord[];
-    readonly zips: readonly string[];
-  }
-> {
+// The records of the three small files, with the manual fixes in them, and the ZIP of each boundary, in memory.
+async function readRecords(
+  archives: Archives,
+): Promise<Places & { readonly zips: readonly string[] }> {
   const points = await readAll(unpack(archives.points, '.txt'));
   const attributes = await readAll(unpack(archives.boundaries, '.dbf'));
-  return {
-    ...readPlaces(
-      readFileSync(archives.counties, 'utf8'),
-      readFileSync(archives.states, 'utf8'),
-    ),
+  const text = (name: SourceName): string =>
+    readFileSync(archives[name], 'utf8');
+  const areas = {
+    ...readPlaces(text('counties'), text('states')),
     points: readPoints(points.toString('utf8')),
+  };
+  const places = mergePlaces(areas, {
+    places: text('places'),
+    addresses: text('addresses'),
+  });
+  return {
+    ...withOverrides(
+      places,
+      parseWith(
+        overridesSchema,
+        overridesFile,
+        'builder/overrides.json is not valid',
+      ),
+    ),
     zips: readColumn(attributes, ZIP_COLUMN),
   };
 }

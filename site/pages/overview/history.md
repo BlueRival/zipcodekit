@@ -1,3 +1,9 @@
+## 0.5.0 - 2026-12-29
+
+- Added: The points have `tags`, a list with the type of the ZIP code. It is empty until the data with every ZIP code is out.
+- Added: The tests for connectors check that the tags are stored.
+- Changed: Version 0.5 in all Zipcode Kit packages, because the tables of the points have a new column for the tags.
+
 ## 0.4.11 - 2026-12-29
 
 - Changed: The project page on the website shows what Zipcode Kit is for in three short parts. The instructions are in the guides.

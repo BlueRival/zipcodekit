@@ -15,12 +15,14 @@ export interface Place {
 }
 
 /**
- * The four questions that every database answers, as the connector documents them for the
+ * The questions that every database answers, as the connector documents them for the
  * people who use its tables.
  */
 export interface Queries {
   /** The point of a ZIP. */
   zip(zip: string): Promise<Place | undefined>;
+  /** The tags of a ZIP, in their order. */
+  tags(zip: string): Promise<readonly string[] | undefined>;
   /** The ZIPs in a state, by its two letters. */
   inState(state: string): Promise<readonly string[]>;
   /** The ZIPs whose point is within a distance, the nearest first. */
@@ -70,6 +72,7 @@ const point = (zip: string, lon: number, lat: number): PointRecord => ({
   lat,
   landM2: 1000,
   waterM2: 10,
+  tags: [],
 });
 
 const colorado = { state: 'CO', fips: '08', name: 'Colorado' };
@@ -87,8 +90,8 @@ const FIRST: readonly Batch[] = [
   {
     part: 'points',
     records: [
-      point('80001', -104.98, 39.98),
-      point('80002', -104.95, 39.95),
+      { ...point('80001', -104.98, 39.98), tags: ['standard'] },
+      { ...point('80002', -104.95, 39.95), tags: ['military', 'dpo'] },
       point('82001', -104.85, 41),
     ],
   },
@@ -194,6 +197,10 @@ async function loadFirst(connector: Connector): Promise<void> {
 async function checkFirst(queries: Queries): Promise<void> {
   assert.deepEqual(await queries.zip('80001'), DENVER);
   assert.equal(await queries.zip('99999'), undefined);
+  assert.deepEqual(await queries.tags('80001'), ['standard']);
+  assert.deepEqual(await queries.tags('80002'), ['military', 'dpo']);
+  assert.deepEqual(await queries.tags('82001'), []);
+  assert.equal(await queries.tags('99999'), undefined);
   assert.deepEqual(
     [...(await queries.inState('CO'))].toSorted((one, other) =>
       one.localeCompare(other),
@@ -276,7 +283,7 @@ const tests: Readonly<Record<string, Test>> = {
     });
   },
 
-  'a load answers the four questions': async target => {
+  'a load answers the questions': async target => {
     await using(target, loadFirst);
     await checkFirst(target.queries);
     await using(target, async connector => {

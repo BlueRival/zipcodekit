@@ -470,7 +470,9 @@ connector where to put the data. If your database doesn't support a requested op
 refuse it with `not_supported` before making any changes.
 
 The `zipcodekit` package exports the types `Connect`, `Connector`, `Destination`, `Tables`, `Load`, `Dataset`,
-`Batch`, `Part` and the record types. It also exports the constant `PARTS` and the class `ConnectorError`.
+`Batch`, `Part` and the record types. It also exports the constants `PARTS` and `TAGS` and the class `ConnectorError`.
+
+Each record of `points` has `tags`, a list that can be empty. Store it with the ZIP code and keep its order.
 
 The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your connector must pass. For a
 connector to a real database, use `databaseTests` instead. It holds the same tests and more: the tables of

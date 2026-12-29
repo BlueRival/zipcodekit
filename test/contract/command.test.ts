@@ -19,7 +19,7 @@ const URL_OF_DATABASE = 'mock://user:secret@host/zips';
 
 const areas = { landM2: 1, waterM2: 0 };
 const LINES = {
-  points: [{ zip: '80001', lon: -105, lat: 40, ...areas }],
+  points: [{ zip: '80001', lon: -105, lat: 40, ...areas, tags: ['standard'] }],
   states: [
     { zip: '80001', state: 'CO', fips: '08', name: 'Colorado', ...areas },
   ],
@@ -67,11 +67,11 @@ function releaseFiles(
       records: 1,
       bytes: data.length,
       sha256: sha256(data),
-      fields: { zip: 'points' },
+      fields: { zip: ['points', 'places'] },
     };
   }
   const manifest = {
-    format: 1,
+    format: 2,
     year: 2026,
     files: described,
     sources: {},
