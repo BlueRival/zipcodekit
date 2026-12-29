@@ -1,61 +1,13 @@
-## How Zipcode Kit Works {#points}
+## ZIP code lookups in your own database {#points}
 
-### What is a ZIP code?
+### Stores near a customer
 
-A ZIP code is a five-digit US postal code. The US Postal Service uses [ZIP codes](/oss/zipcodekit/zip-codes) to sort and deliver mail. In `Denver, CO 80203`, the ZIP code is `80203`. Zipcode Kit loads ZIP codes into your own database.
+A customer types a ZIP code. Use Zipcode Kit to [sort stores by distance from that ZIP code](/oss/zipcodekit/zip-codes#nearby-stores).
 
-### Find stores near a customer
+### State and county on a form
 
-Look up the customer's ZIP code in `points`. You'll get a point near the middle of the ZIP code area. Search for stores near that point. Two customers in the same ZIP code get the same distances to each store.
+After a customer enters a ZIP code, [fill in the state and county](/oss/zipcodekit/zip-codes#delivery-form). If the ZIP code crosses county lines, offer those counties as choices.
 
-### Fill in the state and county on a form
+### ZIP code at a phone's location
 
-US states are divided into counties for local government. Look up the ZIP code in `states` and `counties`. For `80203`, fill in Colorado and Denver County. For `80002`, let the person choose between Jefferson County and Adams County.
-
-### Find the ZIP code for a phone's location
-
-The `boundaries` data gives you the outline of each ZIP code area. Find the area that contains the phone's location. The nearest point in `points` can belong to a neighboring ZIP code.
-
-### Install the connector for your database
-
-Run `npm install zipcodekit @zipcodekit/<database>` with the connector name for PostgreSQL with PostGIS, MongoDB, MySQL 8.0.26 or newer, MariaDB 10.11 or newer, Elasticsearch 9 or OpenSearch 3 or 2.x from 2.19. See [database setup](/oss/zipcodekit/databases).
-
-### Load ZIP codes into your database
-
-Set the environment variable `ZIPCODEKIT_URL` to your database address. Run `npx zipcodekit load --to <database>` with the connector name you installed, such as `mongodb`.
-
-### Look up ZIP codes in your app
-
-Starting in version 0.4, each database package has an [app client](/oss/zipcodekit/client) for Node.js. Call `connect()` with your database address to look up ZIP codes without writing queries.
-
-### Include the outlines of ZIP code areas
-
-Zipcode Kit loads `points`, `states` and `counties` by default. To add the 326 MB file with the outlines of ZIP code areas, use `--include points,states,counties,boundaries`.
-
-### Choose where the data goes
-
-Use `--database` to choose a database in PostgreSQL, MongoDB, MySQL or MariaDB. In PostgreSQL, you can also choose the schema with `--schema`. Use `--tables` to name your tables, collections or index aliases.
-
-### Preview the changes before you load the data
-
-Run `npx zipcodekit plan --to <database>` with the same options you chose for `load`. It shows what Zipcode Kit would create or update and leaves your database unchanged.
-
-### What the load command does
-
-Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
-
-### Update ZIP codes while your app runs
-
-Your app reads the old data until the new data is ready. If you stop a load early, run the same command again. PostgreSQL, MySQL, MariaDB, Elasticsearch and OpenSearch switch all parts at once. MongoDB switches one collection at a time.
-
-### Keep all five digits as text
-
-If you store Boston's `02108` as a number, it becomes `2108`. The lookup then fails. If someone enters a longer ZIP code called ZIP+4, such as `80203-1234`, look up only the first five digits.
-
-### Why a ZIP code can match several states or counties
-
-The US Postal Service assigns ZIP codes for mail delivery. Of the 33,791 ZIP codes in the US Census Bureau's 2026 data, 137 cross state lines. In all, 10,186 cross county lines. The state and county records come from 2020.
-
-### Why a valid ZIP code can be missing
-
-Zipcode Kit uses the US Census Bureau's estimate of the area each ZIP code covers. The map can omit codes for a single organization or rented mailboxes at a post office. Don't reject an address just because a lookup fails.
+A phone gives your app its location. Use ZIP code area outlines to [find the ZIP code there](/oss/zipcodekit/zip-codes#phone-location).

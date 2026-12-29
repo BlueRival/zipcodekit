@@ -1,5 +1,9 @@
 # Change log
 
+## 0.4.11 - 2026-12-29
+
+- Changed: The project page on the website shows what Zipcode Kit is for in three short parts. The instructions are in the guides.
+
 ## 0.4.10 - 2026-12-28
 
 - Added: The project page on the website lists the six database packages with their versions.

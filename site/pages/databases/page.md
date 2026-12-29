@@ -58,6 +58,8 @@ Install PostGIS on the PostgreSQL server. The load enables it in the database if
 
 On the machine that loads the data, install both `zipcodekit` and the package for your database. Set `ZIPCODEKIT_URL` to the database address so the load command itself contains no password. A machine that only runs your app needs just the database package.
 
+Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
+
 <div class="zipcodekit-choice">
 
 <div data-database="elasticsearch">
@@ -363,6 +365,8 @@ Use the same options for `plan` and every later load. If you load under new name
 ## Update ZIP codes while your app runs {#updates}
 
 When you need fresh data in a running app, run the load again to update it in place. The app reads the old data until the new data is ready.
+
+If you stop a load early, run the same command again.
 
 <div class="zipcodekit-choice">
 
