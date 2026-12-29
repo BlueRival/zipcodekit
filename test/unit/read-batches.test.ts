@@ -35,7 +35,14 @@ async function read(
   return batches;
 }
 
-const point = { zip: '80001', lon: -105, lat: 40, landM2: 1, waterM2: 0 };
+const point = {
+  zip: '80001',
+  lon: -105,
+  lat: 40,
+  landM2: 1,
+  waterM2: 0,
+  tags: [],
+};
 
 describe('readBatches', () => {
   it('ends a batch after a thousand records', async () => {

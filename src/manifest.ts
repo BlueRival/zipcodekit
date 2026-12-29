@@ -26,10 +26,8 @@ const fileSchema = z
     records: z.int().min(1),
     bytes: z.int().min(1),
     sha256,
-    /** The names of the sources of each field. Format 1 has one name. */
-    fields: z
-      .record(text, z.union([text, z.array(text).min(1).readonly()]))
-      .readonly(),
+    /** The names of the sources of each field. */
+    fields: z.record(text, z.array(text).min(1).readonly()).readonly(),
   })
   .readonly();
 
@@ -44,11 +42,10 @@ const files = {
 
 export const manifestSchema = z
   .strictObject({
-    // The data that is out has format 1.
-    format: z.union([z.literal(1), z.literal(FORMAT)]),
+    format: z.literal(FORMAT),
     year: z.int().min(2020).max(2100),
-    /** Counts the releases of a year. The first has no number. */
-    revision: z.int().min(1).default(1),
+    /** Counts the releases of a year. */
+    revision: z.int().min(1),
     files: z.strictObject(files).readonly(),
     sources: z.record(text, sourceSchema.readonly()).readonly(),
   })
