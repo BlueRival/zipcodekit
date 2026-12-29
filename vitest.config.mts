@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.{js,ts,mts}'],
     environment: 'node',
+    // It is TypeScript, which Node.js does not read from node_modules by itself.
+    server: { deps: { inline: ['@zipcodekit/client'] } },
     globals: true,
     bail: 1,
     // Wall time depends on how busy the machine is. The clock only ends a test that hangs; it

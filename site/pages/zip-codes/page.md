@@ -1,6 +1,6 @@
 ## Which data does your app need?
 
-Zipcode Kit is a command-line tool. It loads `points`, `states` and `counties` by default. You can also load `boundaries` if you need the outline of each ZIP code area.
+Zipcode Kit loads US ZIP code data into your database. It loads `points`, `states` and `counties` by default.
 
 | What you want to do                                                                 | Which parts to load                                          |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -28,7 +28,7 @@ A customer might enter `80203-1234`. The longer form is called ZIP+4. The last f
 
 The US Postal Service doesn't publish a map of ZIP code areas. The US Census Bureau draws rough areas for some ZIP codes. The Bureau calls each area a ZIP Code Tabulation Area, or ZCTA.
 
-Zipcode Kit has points for ZIP codes with and without a Census area. A ZIP code without an area has a location from GeoNames, but the point can be shared by many ZIP codes in the same city.
+Zipcode Kit has points for ZIP codes with and without a Census area. GeoNames supplies the points for ZIP codes without an area. Several ZIP codes in the same city can share one point.
 
 Every point has a `tags` list that tells you what kind of mail delivery the ZIP code is for, when that type is known.
 
@@ -49,11 +49,11 @@ A lookup that finds nothing doesn't prove that a ZIP code is wrong. Let the cust
 
 ## Find stores near a customer {#nearby-stores}
 
-When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. For a ZIP code with an area, the point is at or near the middle of that area. Zipcode Kit measures distances between ZIP codes using their points.
+When a customer enters `80203`, use `find()` to look up the ZIP code in `points`. For a ZIP code with an area, the point is at or near the middle of that area.
 
 Two coordinates tell you where the point is. Longitude (`lon`) measures how far east or west the point lies. Latitude (`lat`) measures how far north or south it lies. Both measurements are in degrees.
 
-The lookup examples use the [app client](/oss/zipcodekit/client) for your database, named `zips`. To try the later lookups, put them inside the `try` block before `zips` closes.
+The lookup examples use `zips`, the [app client](/oss/zipcodekit/client) for your database. Put each later lookup inside the `try` block in the first lookup example so it runs before `zips.close()`.
 
 <div class="zipcodekit-choice">
 
@@ -136,18 +136,20 @@ The lookup code below is the same for all six databases. To switch databases, ch
 ```javascript The point for 80203, in every database
 try {
   console.log(await zips.find('80203'));
+  // {
+  //   zip: '80203',
+  //   lon: -104.982764,
+  //   lat: 39.731419,
+  //   landM2: 2830222,
+  //   waterM2: 0,
+  //   tags: ['standard'],
+  // }
 } finally {
   await zips.close();
 }
 ```
 
-| zip     |         lon |       lat |  landM2 | waterM2 | tags           |
-| ------- | ----------: | --------: | ------: | ------: | -------------- |
-| `80203` | -104.982764 | 39.731419 | 2830222 |       0 | `["standard"]` |
-
 The `landM2` and `waterM2` fields give the square meters of land and water in `80203`. PostgreSQL, MySQL and MariaDB use `land_m2` and `water_m2` for those fields.
-
-The `tags` field is a list of text that describes the type of ZIP code when known.
 
 A customer typed `80203-1234` into your store finder. Use `trim()` to remove any spaces at either end. Then use `slice(0, 5)` to keep the five digits Zipcode Kit can look up.
 
@@ -169,23 +171,20 @@ for (const store of stores) {
   }
 }
 found.sort((a, b) => a.kilometers - b.kilometers);
+
+console.log(
+  found.map(({ name, kilometers }) => `${name}: ${kilometers.toFixed(1)} km`),
+);
+// ['Capitol Hill: 1.0 km', 'Union Station: 2.6 km', 'Boulder: 45.2 km']
 ```
-
-The example finds these distances for the three stores, rounded to one decimal place.
-
-| name          | zip     | kilometers |
-| ------------- | ------- | ---------: |
-| Capitol Hill  | `80218` |        1.0 |
-| Union Station | `80202` |        2.6 |
-| Boulder       | `80302` |       45.2 |
 
 The example skips any store whose ZIP code is missing from `points`. If the customer's ZIP code is missing, the list is empty. Ask the customer for a nearby ZIP code or their city, or show all stores.
 
 ## How far is the store from the customer?
 
-Two customers at opposite ends of `80203` see the same distance to each store. Your app measures from the point for `80203` to the point for each store's ZIP code. The closest store by ZIP code may differ from the one closest to a customer's home.
+Two customers at opposite ends of `80203` see the same distances. The closest store by ZIP code may differ from the one closest to a customer's home.
 
-ZIP codes without an area often share a point. The distance between two of these ZIP codes in the same city can be 0 kilometers.
+Two ZIP codes that share a point are 0 kilometers apart.
 
 Half the ZIP code areas have more than 90 square kilometers of land. The largest is `99557` in Alaska, with 35,431 square kilometers of land.
 
@@ -195,15 +194,16 @@ Zipcode Kit has no city names or street addresses. It can't give you the coordin
 
 Suppose your store is at longitude -104.98 and latitude 39.74. You want ZIP code points within 2 kilometers. Most map queries take longitude first.
 
-Pass the distance to `near()` in kilometers. The `landM2 > 0` filter keeps ZIP codes with land area. Leave the filter out to also get nearby ZIP codes without an area.
+Pass the distance to `near()` in kilometers. It returns the nearest points first. The `landM2 > 0` filter keeps ZIP codes with land area. Leave it out to include nearby ZIP codes without an area.
 
 ```javascript ZIP code points within 2 kilometers
 const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 2);
 const withArea = nearby.filter(({ landM2 }) => landM2 > 0);
 console.log(withArea.map(({ zip }) => zip));
+// ['80264', '80290', '80203', '80293', '80218', '80294', '80202']
 ```
 
-The filtered list is `80264`, `80290`, `80203`, `80293`, `80218`, `80294` and `80202`, in that order. Of these points, `80264` is closest to the store. The store itself is in `80203`.
+To find the ZIP code area the store is in, [look up its location by boundary](/oss/zipcodekit/zip-codes#phone-location).
 
 ## Fill in the state and county on a delivery form {#delivery-form}
 
@@ -213,21 +213,19 @@ Mail delivery routes can cross state and county lines. In Zipcode Kit, 137 ZIP c
 
 Call `states()` for the state choices and `counties()` for the county choices. If the ZIP code crosses a state line, use each county's `state` field to show only the counties in the state the customer chooses.
 
-```javascript Delivery form choices for 80203 and 80002
-for (const zip of ['80203', '80002']) {
-  const states = await zips.states(zip);
-  const counties = await zips.counties(zip);
-  console.log(zip, states, counties);
-}
+```javascript Delivery form choices for 80002
+const states = await zips.states('80002');
+console.log(states.map(({ name }) => name));
+// ['Colorado']
+
+const counties = await zips.counties('80002');
+console.log(counties.map(({ name, state }) => `${name}, ${state}`));
+// ['Jefferson County, CO', 'Adams County, CO']
 ```
 
-| ZIP code | State choice | County choice    |
-| -------- | ------------ | ---------------- |
-| `80203`  | Colorado     | Denver County    |
-| `80002`  | Colorado     | Jefferson County |
-| `80002`  | Colorado     | Adams County     |
+For `80002`, fill in the state and ask the customer to choose a county. If your form always takes the first county, it gives customers in Adams County the wrong county.
 
-For `80203`, fill in Colorado and Denver County. For `80002`, fill in Colorado and ask the customer to choose a county. If your form always takes the first row, a customer in Adams County gets Jefferson County.
+For `80203`, the form can fill in both fields. That ZIP code has one state, Colorado, and one county, Denver County.
 
 A ZIP code can have a state record and no county record. If `states()` finds a state and `counties()` returns an empty list, use the state. Let the customer enter the county if the form needs one.
 
@@ -320,16 +318,17 @@ npx zipcodekit load --to postgres --include points,states,counties,boundaries
 
 </div>
 
-Once the boundaries are loaded, use `containing()` to find the area that contains the phone's location. The method never returns ZIP codes without an area. The lookup code is the same for every database.
+Once the boundaries are loaded, use `containing()` to find the area that contains the phone's location. The method never returns ZIP codes without an area.
 
 ```javascript The ZIP code at the phone's coordinates
 const areas = await zips.containing({ lon: -104.98, lat: 39.74 });
 console.log(areas);
+// ['80203']
 ```
 
-The phone is in the area for `80203`. The nearest point is 412 meters away. It's shared by 13 Denver ZIP codes that have no area.
+The nearest point is 412 meters away. It's shared by 13 Denver ZIP codes that have no area.
 
-Among ZIP codes with an area, the nearest points are for `80264`, `80290` and `80203`, in that order. Choosing the nearest point gives you the wrong ZIP code.
+Even among ZIP codes with land area, the closest point belongs to a different ZIP code. Use the boundary to find the ZIP code area the phone is in.
 
 ## Which places and years the data covers
 
@@ -339,7 +338,7 @@ Palau, the Marshall Islands and the Federated States of Micronesia are countries
 
 The US Census Bureau's 2026 data supplies coordinates, sizes and boundaries for ZIP codes with an area. The state and county matches for those areas use the Bureau's 2020 data.
 
-GeoNames supplies locations for ZIP codes without an area. Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations.
+Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations.
 
 The Census Bureau and IRS data are in the public domain. The published `manifest.json` lists the source of each field.
 

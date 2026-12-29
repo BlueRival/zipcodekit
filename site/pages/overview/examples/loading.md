@@ -1,6 +1,6 @@
 ## Find Nearby ZIP Codes in Your Database
 
-When your app needs ZIP codes near a location, load the ZIP code points into your database and search by distance. This example works with all six databases.
+To find ZIP codes near a location, load the ZIP code points into your database and search by distance.
 
 ### Preview what the load would change
 
@@ -218,12 +218,13 @@ const zips = await connect({ url: process.env.ZIPCODEKIT_URL });
 
 </div>
 
-The search code below is the same for all six databases. It finds the 126 ZIP code points within 50 kilometers of longitude -104.98 and latitude 39.98, nearest first.
+Use the same search code for all six databases. It prints how many ZIP code points are within 50 kilometers of longitude -104.98 and latitude 39.98, including ZIP codes without an area.
 
 ```javascript Find ZIP codes within 50 kilometers, in every database
 try {
   const nearby = await zips.near({ lon: -104.98, lat: 39.98 }, 50);
-  console.log(nearby.map(({ zip }) => zip));
+  console.log(nearby.length);
+  // 176
 } finally {
   await zips.close();
 }

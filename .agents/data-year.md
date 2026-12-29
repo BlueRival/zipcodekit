@@ -17,7 +17,10 @@ The Census Bureau publishes a new Gazetteer in about September and new TIGER/Lin
    explain the new number, and say so in the pull request.
 5. After the merge: `gh workflow run data.yml`. It builds twice, compares the bytes, signs the files, and makes the
    release. A release that exists is never changed.
-6. Check: `gh release view data-<year>`, and
+6. Update what the documentation says about the data: `npx vitest run test/documentation` names each example and count
+   that is no longer true. Replace `test/documentation/boundary-80203.json` with the new record of `80203`, and the
+   number of corners in the test.
+7. Check: `gh release view data-<year>`, and
    `gh attestation verify points.ndjson.gz --repo BlueRival/zipcodekit`.
 
 ## Fix one ZIP code

@@ -96,116 +96,138 @@ const zips = await connect({ url });
 
 try {
   console.log(await zips.find('80203'));
+  // {
+  //   zip: '80203',
+  //   lon: -104.982764,
+  //   lat: 39.731419,
+  //   landM2: 2830222,
+  //   waterM2: 0,
+  //   tags: ['standard'],
+  // }
 } finally {
   await zips.close();
 }
 ```
 
-## Three ways to use ZIP codes in PostgreSQL
+## Three ways to use ZIP codes in your app
+
+These JavaScript and TypeScript lookups work with all six databases. Use `zips`, the client from
+[Quick start](#quick-start). Put each lookup inside its `try` block so it runs before `zips.close()`.
 
 ### Find stores near a customer
 
-When a customer enters a ZIP code, use `points` to look up its location. For a ZIP code with an area, the point
-is at or near the middle of that area.
+Keep a ZIP code for each store. The example trims spaces from the customer's entry and keeps the first five
+digits so it can look up a ZIP+4 entry like `80203-1234`.
+
+For each store, `distance(from, to)` gives the kilometers between the customer's ZIP code point and the
+store's ZIP code point. It returns `undefined` if either ZIP code is missing from the data.
+
+The example skips stores whose ZIP codes are missing from the data and sorts the rest by distance,
+nearest first.
+
+```ts
+const stores = [
+  { name: 'Boulder', zip: '80302' },
+  { name: 'Capitol Hill', zip: '80218' },
+  { name: 'Union Station', zip: '80202' },
+];
+
+const zip = '80203-1234'.trim().slice(0, 5);
+const found = [];
+for (const store of stores) {
+  const kilometers = await zips.distance(zip, store.zip);
+  if (kilometers !== undefined) {
+    found.push({ ...store, kilometers });
+  }
+}
+found.sort((a, b) => a.kilometers - b.kilometers);
+
+console.log(
+  found.map(({ name, kilometers }) => `${name}: ${kilometers.toFixed(1)} km`),
+);
+// ['Capitol Hill: 1.0 km', 'Union Station: 2.6 km', 'Boulder: 45.2 km']
+```
+
+For a ZIP code with an area, the point is at or near the middle of that area. Two customers in the same
+ZIP code get the same distances.
+
+If the customer's ZIP code is missing from the data, the list is empty. Ask for a nearby ZIP code or city,
+or show all stores.
+
+#### Find ZIP code points near a store
+
+Use `near(place, kilometers)` to find ZIP code points within that distance of a place, nearest first.
 Longitude measures how far east or west a place is. Latitude measures how far north or south it is.
 Both are in degrees.
 
-```sql
-SELECT lon, lat FROM zipcodekit.points WHERE zip = '80203';
--- Longitude is -104.982764 and latitude is 39.731419.
-```
+The example uses `landM2 > 0` to keep ZIP codes with land area. Without the filter, the list also includes
+nearby ZIP codes without an area. It has 27 ZIP codes instead of 7.
 
-The `point` column in `points` holds the same coordinate as `lon` and `lat` in the data type PostGIS uses
-to measure distances.
-
-Suppose you keep your store names and locations in `stores (name text, location geography(Point, 4326))`.
-This query lists your stores in order of distance from the point for `80203`, nearest first.
-
-```sql
-SELECT s.name, round(ST_Distance(s.location, p.point)) AS meters
-FROM stores AS s
-JOIN zipcodekit.points AS p ON p.zip = '80203'
-ORDER BY meters;
-```
-
-In your app, pass the customer's ZIP code as a query parameter (`$1`) instead of putting it in the SQL text.
-
-With three example stores, the query returns these distances.
-
-| name          | meters |
-| ------------- | -----: |
-| Capitol Hill  |    855 |
-| Union Station |   2796 |
-| Boulder       |  39967 |
-
-Two customers who live in the same ZIP code get the same distances.
-
-If the query returns no stores because the ZIP code has no row in `points`, ask the customer for a nearby
-ZIP code or their city, or show all stores.
-
-You can also find ZIP codes near a store. This query finds ZIP code points within 2 kilometers of longitude
--104.98 and latitude 39.74. The query takes the distance in meters. The `land_m2 > 0` condition limits the
-example to ZIP codes with land area. Without that condition, the query also returns nearby ZIP codes without
-an area.
-
-```sql
-SELECT zip
-FROM zipcodekit.points
-WHERE ST_DWithin(point, ST_MakePoint(-104.98, 39.74)::geography, 2000)
-  AND land_m2 > 0
-ORDER BY point <-> ST_MakePoint(-104.98, 39.74)::geography;
--- The ZIP codes, nearest first, are 80264, 80290, 80203, 80293, 80218, 80294 and 80202.
+```ts
+const nearby = await zips.near({ lon: -104.98, lat: 39.74 }, 2);
+const withArea = nearby.filter(({ landM2 }) => landM2 > 0);
+console.log(withArea.map(({ zip }) => zip));
+// ['80264', '80290', '80203', '80293', '80218', '80294', '80202']
 ```
 
 ### Fill in the state and county on a form
 
-Use `states` and `counties` to find the choices for each ZIP code. Match the rows on both the ZIP code
-and the state so each county appears with the right state.
+Use `states(zip)` and `counties(zip)` to find the choices for each field. Each list puts the state or county
+with the most land in that ZIP code first.
 
-```sql
-SELECT zip, s.name AS state_name, c.name AS county_name
-FROM zipcodekit.states AS s
-JOIN zipcodekit.counties AS c USING (zip, state)
-WHERE zip IN ('80203', '80002')
-ORDER BY zip DESC, c.land_m2 DESC;
--- 80203 is in Colorado's Denver County.
--- 80002 covers Jefferson County and Adams County in Colorado, in order of land area.
+```ts
+const states = await zips.states('80002');
+console.log(states.map(({ name }) => name));
+// ['Colorado']
+
+const counties = await zips.counties('80002');
+console.log(counties.map(({ name, state }) => `${name}, ${state}`));
+// ['Jefferson County, CO', 'Adams County, CO']
 ```
 
-For `80203`, the form can fill in both fields. For `80002`, let the person choose the county.
-The ZIP code alone can't tell you which county their address is in.
+For `80002`, fill in the state and let the person choose the county. The ZIP code alone can't tell you
+which county the address is in. For `80203`, fill in both fields because each list has one choice.
 
-The query joins `states` and `counties`, so it returns no row for a ZIP code with a state but no county record.
-A lookup can also find nothing for a valid ZIP code that's missing from the data. Check that the ZIP code has
-five digits. Keep the address and let the person fill in any fields the lookup couldn't fill.
+If a ZIP code covers several states, use each county's `state` field to show only the counties in the
+state the person chooses.
+
+The data has 33 ZIP codes with a state and no county. Use the state if you find one. A lookup can also find
+nothing for a valid ZIP code. Check that the ZIP code has five digits, keep the address and let the person
+fill in any fields the lookup couldn't fill.
 
 ### Find the ZIP code that contains a location
 
-If you have coordinates from a phone, use `boundaries` to find the area that contains them.
-The default load leaves out the 326 MB download. Run this command to include the boundaries.
+Use `boundaries` to find the ZIP code area that contains a phone's location.
+The default load leaves out this 326 MB download. Run this command to include it.
 
 ```sh
 export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 npx zipcodekit load --to postgres --include points,states,counties,boundaries
 ```
 
-This query checks which area contains longitude -104.98 and latitude 39.74.
+The example passes the phone's longitude and latitude to `containing(place)`. It returns a list of ZIP codes
+whose areas contain that place. A place on the line between two areas can be in both.
+If it's outside every area in the data, the list is empty.
 
-```sql
-SELECT zip
-FROM zipcodekit.boundaries
-WHERE ST_Covers(boundary, ST_SetSRID(ST_MakePoint(-104.98, 39.74), 4326));
--- The location is in 80203.
+```ts
+const areas = await zips.containing({ lon: -104.98, lat: 39.74 });
+console.log(areas);
+// ['80203']
 ```
 
-The phone is in the area for `80203`. The nearest point is 412 meters away. It's shared by 13 Denver ZIP
-codes that have no area.
+The nearest point is 412 meters away. It's shared by 13 Denver ZIP codes that have no area.
 
 Among ZIP codes with an area, the nearest points are for `80264`, `80290` and `80203`, in that order.
 Choosing the nearest point gives you the wrong ZIP code.
 
-If the query returns no rows, the location is outside every ZIP code area in the data.
-For example, the phone may be in another country.
+### When to write a database query
+
+Write a query to combine ZIP code data with your own tables in one request, or if your app uses a language
+other than JavaScript or TypeScript.
+
+Each connector README lists the fields and has tested queries for its database. See
+[PostgreSQL][postgres], [MongoDB][mongodb], [MySQL][mysql], [MariaDB][mariadb],
+[Elasticsearch][elasticsearch] or [OpenSearch][opensearch].
 
 ## Commands
 
@@ -222,6 +244,12 @@ There's no other way to give Zipcode Kit the address, so your password stays out
 ```sh
 export ZIPCODEKIT_URL='postgres://user:password@localhost:5432/mydatabase'
 ```
+
+An address can use TLS with `https://` or with `?ssl={}` for MySQL and MariaDB. Node.js refuses the
+connection when the server uses a certificate it made itself. This is common on your own computer.
+
+Set `NODE_EXTRA_CA_CERTS` to the file with the certificate of the server's certificate authority.
+Set it for both the load command and your app.
 
 You can also run Zipcode Kit without installing either package in your project.
 
@@ -356,18 +384,8 @@ Run `plan` to see what's missing.
 | `counties`   | 54,338 |   0.7 MB | One row per county where county data is available for the ZIP code. |
 | `boundaries` | 33,791 |   326 MB | 51,311,681 coordinate pairs trace the ZIP codes that have an area.  |
 
-We loaded all four parts on a Mac with the database on the same machine. The load took 2 to 4 minutes.
-Without the boundaries, it took less than 5 seconds.
-
-Each connector's README lists the columns of each table. For example, see the
-[PostgreSQL connector README](https://github.com/BlueRival/zipcodekit-postgres-connector#readme).
-
-Each connector's README also has four queries you can use. We run all four in the connector's tests.
-
-- You can look up a ZIP code.
-- You can list every ZIP code in a state.
-- You can find ZIP codes near a point, nearest first.
-- You can find the ZIP code that contains a point.
+We loaded all four parts on a Mac with the database on the same machine. The load took 2 to 6 minutes.
+Without the boundaries, it took 3 to 9 seconds, depending on the database.
 
 ### Points
 
