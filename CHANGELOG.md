@@ -1,5 +1,10 @@
 # Change log
 
+## 0.5.4 - 2026-12-31
+
+- Every ZIP code has a type tag. A ZIP code whose type is unknown is `standard` by default; before, its list of tags was empty.
+- Documentation: how often each tag is right.
+
 ## 0.5.3 - 2026-12-31
 
 - Internal: the data builder tags a ZIP code of unknown type as `standard`.
