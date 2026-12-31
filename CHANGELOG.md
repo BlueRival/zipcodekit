@@ -1,5 +1,9 @@
 # Change log
 
+## 0.5.3 - 2026-12-31
+
+- Internal: the data builder tags a ZIP code of unknown type as `standard`.
+
 ## 0.5.2 - 2026-12-29
 
 - The README shows how to look up ZIP codes with the client instead of SQL.

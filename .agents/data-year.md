@@ -46,14 +46,18 @@ takes a ZIP code out. A fix that changes nothing stops the build: remove it then
 ## How the types are found
 
 No free source lists the type of each ZIP code. `tagsOf` in `builder/postal.mts` reads it from the addresses of the
-tax-exempt organizations. Compared in December 2026 with the list of the Postal Service, which we may not publish:
+tax-exempt organizations, and takes every other ZIP code as `standard`. Compared in December 2026 with the list of the
+Postal Service, which we may not publish:
 
-| Tag        | Rule                                                               | ZIP codes | Right |
-| ---------- | ------------------------------------------------------------------ | --------- | ----- |
-| `standard` | It has an area, and at least 5 different streets                   | 20,881    | 99.1% |
-| `po-box`   | It has no area, at least 3 addresses, and 80% of them are PO boxes | 3,691     | 99.3% |
+| Tag        | ZIP codes                                                          | How many | Right |
+| ---------- | ------------------------------------------------------------------ | -------- | ----- |
+| `po-box`   | It has no area, at least 3 addresses, and 80% of them are PO boxes | 3,691    | 99.3% |
+| `standard` | It has an area, and at least 5 different streets                   | 20,881   | 99.1% |
+| `standard` | By default: it has an area, and fewer streets                      | 12,910   | 68.4% |
+| `standard` | By default: it has no area, and its addresses do not show PO boxes | 3,720    | 7.7%  |
 
-A ZIP code that fits neither rule has no tag. The PO box rule is wrong for almost half of the ZIP codes with an area.
+The default was decided by the owner (#114). Of the ZIP codes without an area that it gets wrong, about half belong to one
+organization and half are PO boxes. The PO box rule is wrong for almost half of the ZIP codes with an area.
 
 ## The format
 
