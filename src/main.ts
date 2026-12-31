@@ -10,6 +10,7 @@ import { runCommand } from './command.ts';
 import { DATA_RELEASE } from './data-release.ts';
 import { findConnector } from './find-connector.ts';
 import { messageOf, parseWith } from './parse.ts';
+import { POSTAL_SERVICE_PAGE } from './postal-service.ts';
 
 const INTERRUPTED = 130;
 
@@ -37,6 +38,7 @@ try {
     find: async name =>
       await findConnector(name, { home, current: process.cwd(), version }),
     release: DATA_RELEASE,
+    postalServicePage: POSTAL_SERVICE_PAGE,
     folder,
     print: console.log,
   });

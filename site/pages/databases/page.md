@@ -66,6 +66,8 @@ Set `NODE_EXTRA_CA_CERTS` to the file with the certificate of the server's certi
 
 Zipcode Kit sets up the tables, collections or indexes your database needs. Then it downloads the data files from GitHub. It checks each file against its published checksum. If the checksum matches, Zipcode Kit loads the file.
 
+The ZIP code types come straight from the US Postal Service, without a stop at GitHub.
+
 <div class="zipcodekit-choice">
 
 <div data-database="elasticsearch">

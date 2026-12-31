@@ -22,12 +22,13 @@ The US Census Bureau is the government office that counts the people of the US.
 PostGIS is a PostgreSQL extension that adds map data types and distance queries.
 The `load` command enables PostGIS if it's installed on the server and your database user has permission.
 
-- **Locations.** You get a point on the map for each of the 41,202 ZIP codes in the data.
+- **Locations.** You get a point on the map for each of more than 41,000 ZIP codes.
 - **Counties.** US states are divided into counties for local government.
   You get the counties a ZIP code covers when county records are available.
 - **Boundaries.** You can load the shapes of the ZIP code areas to find which one contains a point.
 - **Table changes.** You can see what Zipcode Kit would change before you let it change anything.
-- **Downloads.** Zipcode Kit checks the checksum of each file before loading it.
+- **Downloads.** Your computer downloads the ZIP code types from the US Postal Service.
+  Zipcode Kit checks the checksum of every other file before loading it.
 
 <br clear="right">
 
@@ -191,7 +192,7 @@ which county the address is in. For `80203`, fill in both fields because each li
 If a ZIP code covers several states, use each county's `state` field to show only the counties in the
 state the person chooses.
 
-The data has 33 ZIP codes with a state and no county. Use the state if you find one. A lookup can also find
+The data has 34 ZIP codes with a state and no county. Use the state if you find one. A lookup can also find
 nothing for a valid ZIP code. Check that the ZIP code has five digits, keep the address and let the person
 fill in any fields the lookup couldn't fill.
 
@@ -377,15 +378,18 @@ Run `plan` to see what's missing.
 
 ## What's in the 2026 ZIP code data
 
-| Part         |   Rows | Download | What you get                                                        |
-| ------------ | -----: | -------: | ------------------------------------------------------------------- |
-| `points`     | 41,202 |   0.8 MB | Coordinates, land and water sizes, and tags for each ZIP code.      |
-| `states`     | 41,342 |   0.5 MB | Each ZIP code has one row per state it covers.                      |
-| `counties`   | 54,338 |   0.7 MB | One row per county where county data is available for the ZIP code. |
-| `boundaries` | 33,791 |   326 MB | 51,311,681 coordinate pairs trace the ZIP codes that have an area.  |
+| Part         |             Rows | Download | What you get                                                                 |
+| ------------ | ---------------: | -------: | ---------------------------------------------------------------------------- |
+| `points`     | more than 41,000 |   0.8 MB | Coordinates, land and water sizes, and tags for each ZIP code.               |
+| `states`     | more than 41,000 |   0.5 MB | Each ZIP code has one row per state it covers. Military ZIP codes have none. |
+| `counties`   | more than 54,000 |   0.7 MB | One row per county where county data is available for the ZIP code.          |
+| `boundaries` |           33,791 |   326 MB | 51,311,681 coordinate pairs trace the ZIP codes that have an area.           |
 
 We loaded all four parts on a Mac with the database on the same machine. The load took 2 to 6 minutes.
 Without the boundaries, it took 3 to 9 seconds, depending on the database.
+
+`load` also downloads the Postal Service's list of ZIP codes, a 4.4 MB file, unless you load only `boundaries`.
+The Postal Service updates it, so the number of rows can change between loads.
 
 ### Points
 
@@ -409,23 +413,26 @@ The `landM2` and `waterM2` fields give the areas of land and water in square met
 PostgreSQL, MySQL and MariaDB call these columns `land_m2` and `water_m2`.
 
 ZIP codes without an area still have a location in `points`. Both `landM2` and `waterM2` are 0 for these ZIP
-codes. Their locations come from GeoNames and are less exact than points for ZIP codes with an area.
+codes. Their locations are less exact than points for ZIP codes with an area.
 
 Half the ZIP code areas have more than 90 square kilometers of land. The largest, `99557` in Alaska,
 has 35,431 square kilometers of land.
 
 Every record in `points` has `tags`, a list of text. The `find()` and `near()` methods return that list.
 
-| Tag                   | Where mail goes                                                                                                           | ZIP codes |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------: |
-| `standard`            | Homes and businesses on streets. Also the default when the type is unknown.                                               |    37,511 |
-| `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |     3,691 |
-| `single-organization` | One organization, such as a company, university or government office.                                                     |  None yet |
-| `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |  None yet |
+| Tag                   | Where mail goes                                                                                                           |        ZIP codes |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------: |
+| `standard`            | Homes and businesses on streets.                                                                                          | more than 30,000 |
+| `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |  more than 9,000 |
+| `single-organization` | One organization, such as a company, university or government office.                                                     |  more than 1,900 |
+| `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |    more than 500 |
 
-Every ZIP code has a type. For 40% of them our sources don't show it, and they are `standard` by default. The
-tag doesn't show which ones have it by default. A ZIP code that is `standard` and has no area, with 0 for both
-`landM2` and `waterM2`, always has it by default, and is usually for PO boxes or one organization.
+The tags are the types on the Postal Service's own list. A few hundred ZIP codes in the data aren't on that list. They
+are `po-box` when addresses there show it, and `standard` otherwise.
+
+The point of a military ZIP code is the US post office that its mail goes through, not the base or embassy.
+So `near()` can return military ZIP codes close to those post offices, in Jersey City, Miami and Richmond, California.
+To leave them out, skip the results whose `tags` include `military`.
 
 ### States
 
@@ -471,7 +478,7 @@ state's `fips` code. The `name` field holds the county name. The `state` field h
 In `counties`, the land and water areas cover only the part of the ZIP code in that county.
 Sort by `landM2` from largest to smallest to show the county with the most land first.
 
-There are 10,186 ZIP codes in more than one county. A single ZIP code can cover up to six counties.
+There are more than 10,000 ZIP codes in more than one county. A single ZIP code can cover up to six counties.
 
 ### Boundaries
 
@@ -486,44 +493,42 @@ The `boundary` field holds the shape of the ZIP code area. The table describes t
 The US Postal Service doesn't publish ZIP code boundaries. The US Census Bureau draws ZIP Code Tabulation
 Areas, or ZCTAs, to show roughly where ZIP codes apply.
 
-Zipcode Kit includes 41,202 ZIP codes. Of those, 33,791 have an area and 7,411 have none. ZIP codes without
-an area have a record in `points` and `states`. Of the 33 without a county record, 26 are in Connecticut
-and 7 are in Palau, the Marshall Islands and the Federated States of Micronesia. The `boundaries` part has
-records only for ZIP codes with an area.
+Zipcode Kit has more than 41,000 ZIP codes, including every one on the Postal Service's list. Of those, 33,791 have an
+area. ZIP codes without an area have a record in `points`, and in `states` unless they are military. Besides the
+military ones, 26 ZIP codes in Connecticut and 8 in Palau, the Marshall Islands and the Federated States of
+Micronesia have no county record. The `boundaries` part has records only for ZIP codes with an area.
 
 GeoNames, a free geographic database, supplies locations for ZIP codes without an area. Those locations are
 less exact than points for ZIP codes with an area. Many ZIP codes share a single point for a city. In
 Washington DC, 136 ZIP codes share one point. In Denver, 13 ZIP codes share one point.
 
 The White House uses `20500`. The `find('20500')` call returns longitude -77.0355, latitude 38.8946,
-and the default tag `standard`. Both `landM2` and `waterM2` are 0. The state is DC and the county is District of Columbia.
+and the tag `standard`. Both `landM2` and `waterM2` are 0. The state is DC and the county is District of Columbia.
 
-No free source lists the type of every ZIP code. Zipcode Kit works out the tags from addresses that the
-Internal Revenue Service publishes for US tax-exempt organizations. A ZIP code whose addresses don't show its
-type is `standard` by default. We compared the tags with the Postal Service's own list in December 2026:
+When you run `load`, your computer downloads the
+[ZIP Locale Detail](https://postalpro.usps.com/ZIP_Locale_Detail) from the US Postal Service. It has the type of each ZIP
+code and the post office that handles its mail. Zipcode Kit doesn't republish the list. The
+[Postal Service's terms of use](https://about.usps.com/who/legal/terms-of-use.htm) apply to your use of it.
+If the list isn't available, the load stops and your database keeps its old data.
 
-| Tag                               | Right for           |
-| --------------------------------- | ------------------- |
-| `po-box`                          | 99 of 100 ZIP codes |
-| `standard`, ZIP code with an area | 87 of 100 ZIP codes |
-| `standard`, ZIP code without area | 8 of 100 ZIP codes  |
+A ZIP code that only that list has, such as a military one, gets the point of its post office's ZIP code. The ones that
+aren't military also get its state and counties.
 
-We know of ten regular ZIP codes that are missing. Military ZIP codes for addresses outside the US
-are also missing. Some ZIP codes in the data may no longer be in use. A failed lookup doesn't prove that a
+Some ZIP codes in the data may no longer be in use, and new ones can be missing. A failed lookup doesn't prove that a
 ZIP code is wrong. Let people enter their address even if the lookup fails.
 
 The data covers all 50 states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa
 and the Northern Mariana Islands.
 
 The data also covers Palau, the Marshall Islands and the Federated States of Micronesia. These countries use
-US ZIP codes. They appear in `states` as `PW`, `MH` and `FM`, in that order. Their seven ZIP codes have no
+US ZIP codes. They appear in `states` as `PW`, `MH` and `FM`, in that order. Their eight ZIP codes have no
 county records.
 
 Zipcode Kit doesn't include city names or street addresses. It can't turn a street address into coordinates.
 
 The Census Bureau's 2026 Gazetteer files and TIGER/Line boundaries supply the points, sizes and outlines for
 ZIP codes with an area. The Census Bureau's files that match ZIP code areas to states and counties are
-from 2020. The published `manifest.json` lists the source of each field.
+from 2020. The published `manifest.json` lists the source of each field, except what comes from the Postal Service.
 
 Census Bureau and IRS data are in the public domain. GeoNames data uses the
 [Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/). The required credit
@@ -534,7 +539,7 @@ Zipcode Kit uses Connecticut's former counties in its county records.
 Our public [GitHub workflow](https://github.com/BlueRival/zipcodekit/actions/workflows/data.yml)
 builds and signs the files. It publishes them in a
 [GitHub release](https://github.com/BlueRival/zipcodekit/releases/tag/data-2026.3).
-Zipcode Kit checks each file against its published checksum before loading it.
+Zipcode Kit checks each of them against its published checksum before loading it.
 
 ## Writing a connector for another database
 

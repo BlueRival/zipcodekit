@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import { parseWith } from '../src/parse.ts';
 import type { CountyRecord, PointRecord, StateRecord } from '../src/records.ts';
-import { byText } from './csv.mts';
 
 const MAX_NAME = 100;
 
@@ -38,6 +37,9 @@ const countySchema = z.object({
 });
 
 const STATE_DIGITS = 2;
+
+const byText = (one: string, other: string): number =>
+  one < other ? -1 : Number(one > other);
 
 /** The rows of a table, each checked. */
 export function readTable<Schema extends z.ZodType>(

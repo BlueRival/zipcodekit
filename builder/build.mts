@@ -45,15 +45,13 @@ async function* readBoundaries(
   }
 }
 
-type Archives = Readonly<Record<Exclude<SourceName, 'types'>, string>> & {
-  readonly types: string | undefined;
-};
+type Archives = Readonly<Record<SourceName, string>>;
 
 async function getSources(
   { sources }: Sources,
   downloads: string,
 ): Promise<Archives> {
-  const [points, counties, states, boundaries, places, addresses, types] =
+  const [points, counties, states, boundaries, places, addresses] =
     await Promise.all([
       getSource(sources.points, downloads),
       getSource(sources.counties, downloads),
@@ -61,15 +59,9 @@ async function getSources(
       getSource(sources.boundaries, downloads),
       getSource(sources.places, downloads),
       getSource(sources.addresses, downloads),
-      sources.types === undefined
-        ? undefined
-        : getSource(sources.types, downloads),
     ]);
-  return { points, counties, states, boundaries, places, addresses, types };
+  return { points, counties, states, boundaries, places, addresses };
 }
-
-const textOf = (path: string | undefined): string | undefined =>
-  path === undefined ? undefined : readFileSync(path, 'utf8');
 
 // The records of the three small files, with the manual fixes in them, and the ZIP of each boundary, in memory.
 async function readRecords(
@@ -77,7 +69,7 @@ async function readRecords(
 ): Promise<Places & { readonly zips: readonly string[] }> {
   const points = await readAll(unpack(archives.points, '.txt'));
   const attributes = await readAll(unpack(archives.boundaries, '.dbf'));
-  const text = (name: Exclude<SourceName, 'types'>): string =>
+  const text = (name: SourceName): string =>
     readFileSync(archives[name], 'utf8');
   const areas = {
     ...readPlaces(text('counties'), text('states')),
@@ -86,7 +78,6 @@ async function readRecords(
   const places = mergePlaces(areas, {
     places: text('places'),
     addresses: text('addresses'),
-    types: textOf(archives.types),
   });
   return {
     ...withOverrides(

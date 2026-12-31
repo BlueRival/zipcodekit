@@ -19,7 +19,7 @@ export interface DataRelease {
 
 const chunkSchema = z.instanceof(Uint8Array);
 
-async function request(url: string): Promise<Response> {
+export async function request(url: string): Promise<Response> {
   const response = await fetch(url).catch((caught: Error) => {
     throw new Error(`${url} does not answer.`, { cause: caught });
   });

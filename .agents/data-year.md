@@ -5,12 +5,11 @@ A second release in the same year has a `revision`: `data-<year>.2`.
 The Census Bureau publishes a new Gazetteer in about September and new TIGER/Line boundaries in about October.
 
 1. Open an issue and make a branch.
-2. Make the three tables that are not from the Census Bureau. Download into one folder: `US.txt`, `PR.txt`, `VI.txt`,
+2. Make the two tables that are not from the Census Bureau. Download into one folder: `US.txt`, `PR.txt`, `VI.txt`,
    `GU.txt`, `AS.txt`, `MP.txt`, `FM.txt`, `MH.txt` and `PW.txt` from https://download.geonames.org/export/zip/,
-   `eo1.csv` to `eo4.csv` from https://www.irs.gov/pub/irs-soi/, the `counties` and `states` files of
-   `builder/sources.json`, and the list of types, `zip-codes-database-FREE.csv`. Run `node builder/snapshot.mts <downloads> <output>`, and publish the files as the
-   GitHub release `sources-<year>`, with the credit that the license of each source asks for. Publish `types.txt` only
-   when its source allows that.
+   `eo1.csv` to `eo4.csv` from https://www.irs.gov/pub/irs-soi/, and the `counties` and `states` files of
+   `builder/sources.json`. Run `node builder/snapshot.mts <downloads> <output>`, and publish the two files as the
+   GitHub release `sources-<year>`, with the credit to GeoNames that its license asks for.
 3. In `builder/sources.json`, set `year`, `revision` (1 for a new year), and the `name`, `vintage`, `url` and `sha256`
    of each source that has a new version: `shasum -a 256 <file>` of the downloaded file.
 4. Build here: `node builder/build.mts <downloads> <output>`, both folders existing and outside this checkout. The build
@@ -46,28 +45,16 @@ takes a ZIP code out. A fix that changes nothing stops the build: remove it then
 
 ## How the types are found
 
-`types.txt` has the type of each ZIP code, and the build uses it as it is. `builder/types.mts` makes it from a CSV file with
-the columns `ZipCode`, `City` and `Classification`, where the class is the letter of the Postal Service: `P` for PO boxes,
-`U` for one organization, `M` for military mail, and empty for standard. The free database of
-https://www.zip-codes.com/free-zip-code-database.asp has these columns.
+The list of the Postal Service has the type of each ZIP code. It is not a source of the data files, and no copy of it is
+published: `load` downloads it on the computer of the person who runs it (`src/postal-service.ts`), sets the tags, and
+adds the ZIP codes that only the list has (`src/complete.ts`).
 
-To turn it on, add the published `types.txt` as the source `types` in `builder/sources.json` and raise `revision`.
-Tried on 2026-12-31 with the list of the Postal Service: 40,903 of our 41,202 ZIP codes are on it, and each got its listed
-type.
+The tags in the data files are left for the ZIP codes that are not on the list, 299 in December 2026. `tagsOf` in
+`builder/postal.mts` takes one as `po-box` when it has no area, at least 3 addresses of tax-exempt organizations, and 80%
+of them are PO boxes. Every other one is `standard`.
 
-For a ZIP code that is not on the list, and for all of them while there is no source `types`, `tagsOf` in
-`builder/postal.mts` reads the type from the addresses of the tax-exempt organizations, and takes every other ZIP code as
-`standard`. Compared in December 2026 with the list of the Postal Service, which we may not publish:
-
-| Tag        | ZIP codes                                                          | How many | Right |
-| ---------- | ------------------------------------------------------------------ | -------- | ----- |
-| `po-box`   | It has no area, at least 3 addresses, and 80% of them are PO boxes | 3,691    | 99.3% |
-| `standard` | It has an area, and at least 5 different streets                   | 20,881   | 99.1% |
-| `standard` | By default: it has an area, and fewer streets                      | 12,910   | 68.4% |
-| `standard` | By default: it has no area, and its addresses do not show PO boxes | 3,720    | 7.7%  |
-
-The default was decided by the owner (#114). Of the ZIP codes without an area that it gets wrong, about half belong to one
-organization and half are PO boxes. The PO box rule is wrong for almost half of the ZIP codes with an area.
+When the Postal Service changes its page or the columns of its file, `load` stops and says so, and
+`npx vitest run test/documentation` fails. Fix `src/postal-service.ts` first: nobody can load until then.
 
 ## The format
 

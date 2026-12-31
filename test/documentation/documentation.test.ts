@@ -139,12 +139,16 @@ function countsOf({ manifest, points, states, counties }: RealData) {
     inSeveral(counties),
     tagged('standard'),
     tagged('po-box'),
+    tagged('single-organization'),
+    points.filter(({ tags }) => tags.includes('military')).length,
     Math.round(largest / SQUARE_METERS),
     // The corners of all outlines, counted on 2026-12-28 in the boundaries of data-2026.2.
     // The boundaries of data-2026.3 are the same.
     51_311_681,
   ];
 }
+
+const NOT_FAR = 1.1;
 
 const overviewPages = [
   'site/pages/overview/overview.md',
@@ -156,11 +160,25 @@ describe('the counts', () => {
     'are in the data, in %s',
     file => {
       const counts = countsOf(data).map(count => count.toLocaleString('en-US'));
-      const stated = read(file).match(/\b\d{1,3}(?:,\d{3})+\b/gu) ?? [];
+      const text = read(file);
+      const stated =
+        text.match(/(?<!more than )\b\d{1,3}(?:,\d{3})+\b/gu) ?? [];
       assert.deepEqual(
         stated.filter(count => !counts.includes(count)),
         [],
       );
+      // The Postal Service changes its list, so the text says "more than" for what it changes.
+      for (const [, least = ''] of text.matchAll(
+        /more than (\d{1,3}(?:,\d{3})+)/gu,
+      )) {
+        const number = Number(least.replaceAll(',', ''));
+        assert.ok(
+          countsOf(data).some(
+            count => count > number && count < number * NOT_FAR,
+          ),
+          `more than ${least}`,
+        );
+      }
     },
   );
 });

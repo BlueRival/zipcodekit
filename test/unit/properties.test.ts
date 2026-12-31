@@ -146,6 +146,7 @@ describe('the command line', () => {
               return await Promise.reject(new Error('found'));
             },
             release: { url: '', manifestSha256: '' },
+            postalServicePage: '',
             folder,
             print: () => {
               assert.fail('nothing to print');
