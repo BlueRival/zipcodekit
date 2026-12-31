@@ -118,7 +118,7 @@ Zipcode Kit loads `points`, `states` and `counties` by default. To add `boundari
 
 Pass a place as `{ lon, lat }`. Longitude (`lon`) measures how far east or west a place is. Latitude (`lat`) measures how far north or south it is. Both are in degrees.
 
-The `tags` list describes the ZIP code type when known.
+The `tags` list says what type the ZIP code is. It's `standard` when the type is unknown.
 
 If a ZIP code is missing from the data, `find()`, `distance()` and `boundary()` return `undefined`. That's also what `boundary()` returns for a ZIP code without an area. Lookups that return lists can return an empty list.
 

@@ -41,7 +41,7 @@ export const TAGS = [
 ] as const;
 export type Tag = (typeof TAGS)[number];
 
-/** The tags a ZIP can have together: one type, or none when the type is not known. */
+/** The tags a ZIP can have together: one type. Data before data-2026.3 has none when the type is not known. */
 const TOGETHER: ReadonlySet<string> = new Set([
   '',
   'standard',
