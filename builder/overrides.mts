@@ -49,7 +49,11 @@ export interface Places {
   readonly counties: readonly CountyRecord[];
 }
 
-const NEW_ZIP = { landM2: 0, waterM2: 0, tags: [] };
+const NEW_ZIP: Pick<PointRecord, 'landM2' | 'waterM2' | 'tags'> = {
+  landM2: 0,
+  waterM2: 0,
+  tags: ['standard'],
+};
 
 function fixedPoint(
   id: string,

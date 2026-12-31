@@ -1,7 +1,7 @@
 // The ZIPs that the Census Bureau draws no area for, and what is known of the type of each ZIP.
 //
-// A type is given only where the addresses show it. How often that is right was measured
-// against the list of the Postal Service: see .agents/data-year.md.
+// The addresses show the type of some. The others are standard by default. How often each is
+// right was measured against the list of the Postal Service: see .agents/data-year.md.
 
 import { z } from 'zod';
 import type { PointRecord } from '../src/records.ts';
@@ -91,28 +91,23 @@ export function placesWithoutArea(
   };
 }
 
-const FEWEST_STREETS = 5;
 const FEWEST_ADDRESSES = 3;
 const SHARE_OF_PO_BOXES = 0.8;
 
-/** The type that the addresses of a ZIP show. None where they do not show one. */
+/** The type of a ZIP: PO boxes where its addresses show that, and standard by default. */
 export function tagsOf(
   hasArea: boolean,
   row: AddressRow | undefined,
 ): PointRecord['tags'] {
-  if (row === undefined) {
-    return [];
-  }
-  if (hasArea) {
-    return row.STREETS >= FEWEST_STREETS ? ['standard'] : [];
-  }
-  return row.ADDRESSES >= FEWEST_ADDRESSES &&
-    row.PO_BOXES >= row.ADDRESSES * SHARE_OF_PO_BOXES
-    ? ['po-box']
-    : [];
+  const isPoBox =
+    !hasArea &&
+    row !== undefined &&
+    row.ADDRESSES >= FEWEST_ADDRESSES &&
+    row.PO_BOXES >= row.ADDRESSES * SHARE_OF_PO_BOXES;
+  return isPoBox ? ['po-box'] : ['standard'];
 }
 
-/** All records: those with an area, those without, and the type of each ZIP that is known. */
+/** All records: those with an area, those without, and the type of each ZIP. */
 export function mergePlaces(
   areas: Places & { readonly names: Names },
   tables: { readonly places: string; readonly addresses: string },

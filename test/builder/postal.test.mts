@@ -68,21 +68,20 @@ const tags = (hasArea: boolean, line: string) =>
   );
 
 describe('tagsOf', () => {
-  it('knows a standard ZIP by its area and five streets', () => {
+  it('takes a ZIP with an area as standard, also when its addresses are PO boxes', () => {
     assert.deepEqual(tags(true, '5|0|5'), ['standard']);
-    assert.deepEqual(tags(true, '90|86|4'), []);
-    assert.deepEqual(tags(false, '9|0|9'), []);
+    assert.deepEqual(tags(true, '5|5|0'), ['standard']);
   });
 
   it('knows a ZIP of PO boxes by four in five addresses, without an area', () => {
     assert.deepEqual(tags(false, '5|4|1'), ['po-box']);
-    assert.deepEqual(tags(false, '5|3|2'), []);
-    assert.deepEqual(tags(false, '2|2|0'), []);
-    assert.deepEqual(tags(true, '5|5|0'), []);
+    assert.deepEqual(tags(false, '5|3|2'), ['standard']);
+    assert.deepEqual(tags(false, '2|2|0'), ['standard']);
   });
 
-  it('says nothing without addresses', () => {
-    assert.deepEqual(tagsOf(true, undefined), []);
+  it('takes a ZIP without addresses as standard', () => {
+    assert.deepEqual(tagsOf(true, undefined), ['standard']);
+    assert.deepEqual(tagsOf(false, undefined), ['standard']);
   });
 });
 
