@@ -14,6 +14,7 @@ import { HELP, runCommand } from '../../src/command.ts';
 import { getFile, getManifest } from '../../src/download.ts';
 import { type Connector, type Destination, PARTS } from '../../src/index.ts';
 import { mockTarget } from '../mock/connector.ts';
+import { LIST_COLUMNS, workbookOf } from '../mock/workbook.ts';
 
 const URL_OF_DATABASE = 'mock://user:secret@host/zips';
 
@@ -45,6 +46,16 @@ const LINES = {
     },
   ],
 };
+
+// The Postal Service's list: a type for the ZIP of the data, and four ZIPs that only the list has.
+const LIST = [
+  LIST_COLUMNS,
+  ['80001', 'P', 'ARVADA', 'CO', '80001'],
+  ['80002', 'U', 'ARVADA', 'CO', '80001'],
+  ['80003', '', 'ARVADA', 'WY', '80001'],
+  ['09002', 'M', 'APO', 'CO', '80001'],
+  ['99999', '', 'NOWHERE', 'AK', '99998'],
+];
 
 const sha256 = (data: Readonly<Buffer> | string): string =>
   createHash('sha256').update(data).digest('hex');
@@ -78,6 +89,8 @@ function releaseFiles(
     sources: {},
   };
   files.set('manifest.json', Buffer.from(JSON.stringify(manifest)));
+  files.set('list', Buffer.from('<a href="/x/Zip_Locale_Detail.xlsx">'));
+  files.set('x/Zip_Locale_Detail.xlsx', workbookOf(LIST));
   return files;
 }
 
@@ -140,6 +153,7 @@ async function type(
       });
     },
     release: { url: address(), manifestSha256 },
+    postalServicePage: `${address()}list`,
     folder,
     print: text => {
       printed.push(text);
@@ -173,6 +187,55 @@ describe('zipcodekit load', () => {
     assert.equal(printed.at(-1), 'Done. The data of 2026 is live.');
   });
 
+  it('takes the types from the Postal Service, and adds the ZIPs only it has', async () => {
+    const records: object[] = [];
+    await type('load --to mock --include points,states,counties,boundaries', {
+      begin: async () =>
+        await Promise.resolve({
+          write: async batch => {
+            records.push(...batch.records);
+            await Promise.resolve();
+          },
+          commit: async () => {
+            await Promise.resolve();
+          },
+          rollback: fail('undo'),
+        }),
+    });
+    const place = { lon: -105, lat: 40 };
+    const none = { landM2: 0, waterM2: 0 };
+    const [state, county] = [LINES.states[0], LINES.counties[0]];
+    assert.deepEqual(records, [
+      { zip: '80001', ...place, ...areas, tags: ['po-box'] },
+      { zip: '80002', ...place, ...none, tags: ['single-organization'] },
+      { zip: '80003', ...place, ...none, tags: ['standard'] },
+      { zip: '09002', ...place, ...none, tags: ['military', 'apo'] },
+      state,
+      { ...state, ...none, zip: '80002' },
+      county,
+      { ...county, ...none, zip: '80002' },
+      ...LINES.boundaries,
+    ]);
+  });
+
+  it('stops when the list is not there or not readable, and leaves the live data', async () => {
+    await type('load --to mock');
+    files.set('x/Zip_Locale_Detail.xlsx', Buffer.from('<html>'));
+    await assert.rejects(
+      type('load --to mock'),
+      /cannot be read: it is not an Excel workbook\. Your database still has its old data/u,
+    );
+    files.set('list', Buffer.from('<html>'));
+    await assert.rejects(type('load --to mock --include states'), /no link/u);
+    assert.deepEqual(await target.queries.inState('CO'), ['80001', '80002']);
+  });
+
+  it('needs no list for the boundaries alone', async () => {
+    files.delete('list');
+    await type('load --to mock --include boundaries');
+    assert.deepEqual(await live(), { boundaries: 2026 });
+  });
+
   it('loads only the parts that are asked for', async () => {
     await type('load --to mock --include boundaries,points');
     assert.deepEqual(await live(), { points: 2026, boundaries: 2026 });
@@ -193,7 +256,7 @@ describe('zipcodekit load', () => {
       type('load --to mock'),
       /states\.ndjson\.gz is damaged/u,
     );
-    assert.deepEqual(await target.queries.inState('CO'), ['80001']);
+    assert.deepEqual(await target.queries.inState('CO'), ['80001', '80002']);
   });
 
   it('refuses a manifest that is not the one of this version', async () => {
@@ -243,7 +306,7 @@ describe('zipcodekit load', () => {
     );
     await (await target.connect()).prepare(PARTS);
     await type('load --to mock --data-only');
-    assert.deepEqual(await target.queries.inState('CO'), ['80001']);
+    assert.deepEqual(await target.queries.inState('CO'), ['80001', '80002']);
   });
 });
 

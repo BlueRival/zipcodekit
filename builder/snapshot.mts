@@ -1,5 +1,5 @@
-// Makes the three source tables that are not from the Census Bureau: where the ZIPs without an
-// area are, what the addresses of each ZIP look like, and the type of each ZIP. The files they come from change at their
+// Makes the two source tables that are not from the Census Bureau: where the ZIPs without an area
+// are, and what the addresses of each ZIP look like. The files they come from change at their
 // address from day to day, so the tables are published as the GitHub release sources-<year>.
 //
 //   node builder/snapshot.mts <downloads> <output>
@@ -13,13 +13,11 @@ import {
   type GeoNamesFile,
   placeTable,
 } from './snapshot-tables.mts';
-import { typeTable } from './types.mts';
 
 const TERRITORIES = ['PR', 'VI', 'GU', 'AS', 'MP', 'FM', 'MH', 'PW'] as const;
 const TAX_FILES = ['eo1.csv', 'eo2.csv', 'eo3.csv', 'eo4.csv'] as const;
 const COUNTIES = 'tab20_zcta520_county20_natl.txt';
 const STATES = 'national_state2020.txt';
-const TYPES = 'zip-codes-database-FREE.csv';
 
 const [downloads, output] = process.argv.slice(2);
 if (downloads === undefined || output === undefined) {
@@ -42,5 +40,4 @@ if (downloads === undefined || output === undefined) {
       TAX_FILES.map(name => readFileSync(join(downloads, name), 'latin1')),
     ),
   );
-  writeFileSync(join(output, 'types.txt'), typeTable(read(TYPES)));
 }

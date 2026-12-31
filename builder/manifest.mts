@@ -34,8 +34,6 @@ export const sourcesSchema = z.strictObject({
     /** The ZIPs without an area. */
     places: sourceSchema,
     addresses: sourceSchema,
-    /** The type of each ZIP. Without it the addresses alone show the type. */
-    types: sourceSchema.optional(),
   }),
 });
 
@@ -57,7 +55,7 @@ const FIELDS = {
     lat: POINT,
     landM2: POINT,
     waterM2: POINT,
-    tags: ['types', 'addresses'],
+    tags: ['points', 'addresses'],
   },
   states: {
     zip: AREA,
@@ -88,19 +86,17 @@ export function manifestText(
   sources: Sources,
   files: Readonly<Record<Part, WrittenFile>>,
 ): string {
-  const { types, ...others } = sources.sources;
-  const tags = types === undefined ? ['addresses'] : ['types', 'addresses'];
   const manifest: Manifest = {
     format: FORMAT,
     year: sources.year,
     revision: sources.revision,
     files: {
-      points: { ...files.points, fields: { ...FIELDS.points, tags } },
+      points: { ...files.points, fields: FIELDS.points },
       states: { ...files.states, fields: FIELDS.states },
       counties: { ...files.counties, fields: FIELDS.counties },
       boundaries: { ...files.boundaries, fields: FIELDS.boundaries },
     },
-    sources: types === undefined ? others : { ...others, types },
+    sources: sources.sources,
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }

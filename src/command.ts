@@ -19,6 +19,8 @@ Usage:
 Commands:
   load   Zipcode Kit creates or updates the tables.
          It downloads the files and loads the data.
+         The type of each ZIP code comes from the list of the
+         US Postal Service, which your computer downloads from there.
          Your app can read the old data until the new data is ready.
   plan   Zipcode Kit shows what load would run to create or update the tables.
          It leaves your database unchanged.
@@ -57,6 +59,8 @@ export interface World {
   /** Loads the connector with that name. */
   readonly find: (name: string) => Promise<Connect>;
   readonly release: DataRelease;
+  /** The page of the Postal Service that links to its list of ZIP codes. */
+  readonly postalServicePage: string;
   /** An empty folder for downloads. */
   readonly folder: string;
   readonly print: (text: string) => void;
@@ -143,10 +147,11 @@ async function carryOut(
     print(steps.length === 0 ? 'Nothing to do.' : steps.join('\n\n'));
     return;
   }
-  const { release, folder } = world;
+  const { release, postalServicePage, folder } = world;
   const year = await loadParts({
     connector,
     release,
+    postalServicePage,
     parts,
     dataOnly,
     folder,

@@ -20,7 +20,7 @@ The first digit gives you a rough idea of the region. A `0` can mean the Northea
 
 A customer in Boston enters `02108`. If your app converts the entry to a number, the database gets `2108`. The lookup fails. Store ZIP codes as text to keep the first zero.
 
-In Zipcode Kit, 3,197 ZIP codes start with zero. You'll find them in the northeastern US and Puerto Rico.
+In Zipcode Kit, more than 3,400 ZIP codes start with zero. You'll find them in the northeastern US and Puerto Rico, and in military mail.
 
 A customer might enter `80203-1234`. The longer form is called ZIP+4. The last four digits identify a smaller part of the delivery area, such as one side of a street. Zipcode Kit has only the first five digits, so look up `80203`.
 
@@ -28,22 +28,22 @@ A customer might enter `80203-1234`. The longer form is called ZIP+4. The last f
 
 The US Postal Service doesn't publish a map of ZIP code areas. The US Census Bureau draws rough areas for some ZIP codes. The Bureau calls each area a ZIP Code Tabulation Area, or ZCTA.
 
-Zipcode Kit has points for ZIP codes with and without a Census area. GeoNames supplies the points for ZIP codes without an area. Several ZIP codes in the same city can share one point.
+Zipcode Kit has points for ZIP codes with and without a Census area. GeoNames supplies most points for ZIP codes without an area. Several ZIP codes in the same city can share one point.
 
 Every point has a `tags` list that tells you what kind of mail delivery the ZIP code is for.
 
 | Tag                   | Where mail goes                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `standard`            | Homes and businesses on streets. Also the default when the type is unknown.                                               |
+| `standard`            | Homes and businesses on streets.                                                                                          |
 | `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |
 | `single-organization` | One organization, such as a company, university or government office.                                                     |
 | `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |
 
-No ZIP codes have `single-organization` or `military` tags yet.
+The tags are the types on the Postal Service's own list. A few hundred ZIP codes in the data aren't on that list. They are `po-box` when addresses there show it, and `standard` otherwise.
 
-For 40% of the ZIP codes our sources don't show the type, and they are `standard` by default. A ZIP code that is `standard` and has no area always has it by default. It's usually for PO boxes or one organization.
+The point of a military ZIP code is the US post office that its mail goes through, not the base or embassy. Those post offices are in Jersey City, Miami and Richmond, California. To leave them out of a search nearby, skip results whose `tags` include `military`.
 
-The White House uses `20500`. The lookup gives you longitude -77.0355 and latitude 38.8946, with no area and the default tag `standard`.
+The White House uses `20500`. The lookup gives you longitude -77.0355 and latitude 38.8946, with no area and the tag `standard`.
 
 Denver's `80201` also has no area. Its point is at longitude -104.8568 and latitude 39.7263, with tags `["po-box"]`.
 
@@ -211,7 +211,7 @@ To find the ZIP code area the store is in, [look up its location by boundary](/o
 
 US states are divided into counties. A county is a unit of local government that can set taxes or provide services. A county isn't a city. In `80203`, Denver is the city. Denver County is the county.
 
-Mail delivery routes can cross state and county lines. In Zipcode Kit, 137 ZIP codes cover parts of two or three states. In all, 10,186 ZIP codes cross county lines. One ZIP code can cover parts of six counties.
+Mail delivery routes can cross state and county lines. In Zipcode Kit, 137 ZIP codes cover parts of two or three states. In all, more than 10,000 ZIP codes cross county lines. One ZIP code can cover parts of six counties.
 
 Call `states()` for the state choices and `counties()` for the county choices. If the ZIP code crosses a state line, use each county's `state` field to show only the counties in the state the customer chooses.
 
@@ -334,15 +334,17 @@ Even among ZIP codes with land area, the closest point belongs to a different ZI
 
 ## Which places and years the data covers
 
-Zipcode Kit covers 41,202 ZIP codes across the 50 US states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa, the Northern Mariana Islands and the countries below.
+Zipcode Kit covers more than 41,000 ZIP codes across the 50 US states, Washington DC, Puerto Rico, the US Virgin Islands, Guam, American Samoa, the Northern Mariana Islands and the countries below.
 
 Palau, the Marshall Islands and the Federated States of Micronesia are countries that use US ZIP codes. They appear in `states` as `PW`, `MH` and `FM`, in that order, and have no county records.
 
 The US Census Bureau's 2026 data supplies coordinates, sizes and boundaries for ZIP codes with an area. The state and county matches for those areas use the Bureau's 2020 data.
 
-Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations. ZIP codes whose addresses don't show a type are `standard` by default.
+When you run `load`, your computer downloads the [ZIP Locale Detail](https://postalpro.usps.com/ZIP_Locale_Detail) from the US Postal Service. It has the type of each ZIP code and the post office that handles its mail.
 
-We compared the tags with the Postal Service's own list in December 2026. The `po-box` tag was right for 99 of 100 ZIP codes. The `standard` tag was right for 87 of 100 ZIP codes with an area, and for 8 of 100 without one.
+Zipcode Kit doesn't republish the list. The [Postal Service's terms of use](https://about.usps.com/who/legal/terms-of-use.htm) apply to your use of it. If the list isn't available, the load stops and your database keeps its old data.
+
+A ZIP code that only that list has gets the point of its post office's ZIP code. If it isn't military, it also gets the state and counties.
 
 The Census Bureau and IRS data are in the public domain. The published `manifest.json` lists the source of each field.
 
