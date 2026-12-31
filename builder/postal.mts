@@ -1,12 +1,13 @@
 // The ZIPs that the Census Bureau draws no area for, and what is known of the type of each ZIP.
 //
-// The addresses show the type of some. The others are standard by default. How often each is
-// right was measured against the list of the Postal Service: see .agents/data-year.md.
+// A list has the type of nearly every ZIP. Where a ZIP is not on it, its addresses may show PO
+// boxes, and it is standard by default. See .agents/data-year.md.
 
 import { z } from 'zod';
 import type { PointRecord } from '../src/records.ts';
 import type { Places } from './overrides.mts';
 import { type Names, readTable } from './tables.mts';
+import { readTypes } from './types.mts';
 
 const zip = z.string().regex(/^\d{5}$/u);
 const number = z.string().min(1).transform(Number);
@@ -94,7 +95,7 @@ export function placesWithoutArea(
 const FEWEST_ADDRESSES = 3;
 const SHARE_OF_PO_BOXES = 0.8;
 
-/** The type of a ZIP: PO boxes where its addresses show that, and standard by default. */
+/** The type of a ZIP that is not on the list: PO boxes where its addresses show that, and standard by default. */
 export function tagsOf(
   hasArea: boolean,
   row: AddressRow | undefined,
@@ -110,7 +111,12 @@ export function tagsOf(
 /** All records: those with an area, those without, and the type of each ZIP. */
 export function mergePlaces(
   areas: Places & { readonly names: Names },
-  tables: { readonly places: string; readonly addresses: string },
+  tables: {
+    readonly places: string;
+    readonly addresses: string;
+    /** Absent while no list is in builder/sources.json. */
+    readonly types: string | undefined;
+  },
 ): Places {
   const withArea = new Set(areas.points.map(point => point.zip));
   const others = placesWithoutArea(
@@ -121,10 +127,13 @@ export function mergePlaces(
   const addresses = new Map(
     readAddressRows(tables.addresses).map(row => [row.ZIP, row]),
   );
+  const types = readTypes(tables.types ?? 'ZIP|TAGS');
   return {
     points: [...areas.points, ...others.points].map(point => ({
       ...point,
-      tags: tagsOf(withArea.has(point.zip), addresses.get(point.zip)),
+      tags:
+        types.get(point.zip) ??
+        tagsOf(withArea.has(point.zip), addresses.get(point.zip)),
     })),
     states: [...areas.states, ...others.states],
     counties: [...areas.counties, ...others.counties],

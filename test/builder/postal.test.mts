@@ -86,7 +86,7 @@ describe('tagsOf', () => {
 });
 
 describe('mergePlaces', () => {
-  it('puts the ZIPs without an area next to the others, with their types', () => {
+  it('puts the ZIPs without an area next to the others, with the listed type or that of their addresses', () => {
     const areas = {
       points: [
         { zip: '20001', lon: -77, lat: 38.9, landM2: 5, waterM2: 0, tags: [] },
@@ -97,20 +97,22 @@ describe('mergePlaces', () => {
     };
     const { points, states } = mergePlaces(areas, {
       places:
-        'ZIP|LAT|LON|STATE|COUNTY\n20001|1|1|DC|11001\n20013|38.9|-77|DC|11001',
+        'ZIP|LAT|LON|STATE|COUNTY\n20001|1|1|DC|11001\n20013|38.9|-77|DC|11001\n20500|38.9|-77|DC|11001',
       addresses:
-        'ZIP|ADDRESSES|PO_BOXES|STREETS\n20001|9|0|9\n20013|9|9|0\n99999|9|9|0',
+        'ZIP|ADDRESSES|PO_BOXES|STREETS\n20001|9|0|9\n20013|9|9|0\n20500|9|9|0\n99999|9|9|0',
+      types: 'ZIP|TAGS\n20500|single-organization\n99998|standard',
     });
     assert.deepEqual(
       points.map(({ zip, landM2, tags: found }) => [zip, landM2, found]),
       [
         ['20001', 5, ['standard']],
         ['20013', 0, ['po-box']],
+        ['20500', 0, ['single-organization']],
       ],
     );
     assert.deepEqual(
       states.map(({ zip }) => zip),
-      ['20013'],
+      ['20013', '20500'],
     );
   });
 });

@@ -2,6 +2,7 @@
 // organization and no address is kept: only how many there are.
 
 import { z } from 'zod';
+import { byText, linesOf, valuesOf } from './csv.mts';
 import { readTable } from './tables.mts';
 
 /** A file of GeoNames. The files of the territories do not say which territory they are. */
@@ -22,12 +23,6 @@ interface Place {
 const DIGITS = /^\d{5}$/u;
 // The places that GeoNames has for military mail are not where the mail goes.
 const MILITARY = /^(?:APO|FPO|DPO)\b/u;
-
-const byText = (one: string, other: string): number =>
-  one < other ? -1 : Number(one > other);
-
-const linesOf = (text: string): readonly string[] =>
-  text.split(/\r?\n/u).filter(line => line !== '');
 
 const stateSchema = z.object({ STATE: z.string(), STATEFP: z.string() });
 
@@ -145,11 +140,6 @@ const PO_BOX = /^(?:(?:P ?O ?|POST OFFICE )?BOX\b|P ?O ?BOX|PO BX|PO DRAWER)/u;
 const NOT_KEPT = /[^A-Z\d ]/gu;
 const WORDS_OF_A_STREET = 2;
 const ZIP_DIGITS = 5;
-// A value of CSV: in quotes, or up to the next comma.
-const VALUE = /(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/gu;
-
-const valuesOf = (line: string): readonly string[] =>
-  [...line.matchAll(VALUE)].map(([, quoted, plain]) => quoted ?? plain ?? '');
 
 interface Address {
   readonly zip: string;
