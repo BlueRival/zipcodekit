@@ -5,11 +5,12 @@ A second release in the same year has a `revision`: `data-<year>.2`.
 The Census Bureau publishes a new Gazetteer in about September and new TIGER/Line boundaries in about October.
 
 1. Open an issue and make a branch.
-2. Make the two tables that are not from the Census Bureau. Download into one folder: `US.txt`, `PR.txt`, `VI.txt`,
+2. Make the three tables that are not from the Census Bureau. Download into one folder: `US.txt`, `PR.txt`, `VI.txt`,
    `GU.txt`, `AS.txt`, `MP.txt`, `FM.txt`, `MH.txt` and `PW.txt` from https://download.geonames.org/export/zip/,
-   `eo1.csv` to `eo4.csv` from https://www.irs.gov/pub/irs-soi/, and the `counties` and `states` files of
-   `builder/sources.json`. Run `node builder/snapshot.mts <downloads> <output>`, and publish the two files as the
-   GitHub release `sources-<year>`, with the credit to GeoNames that its license asks for.
+   `eo1.csv` to `eo4.csv` from https://www.irs.gov/pub/irs-soi/, the `counties` and `states` files of
+   `builder/sources.json`, and the list of types, `zip-codes-database-FREE.csv`. Run `node builder/snapshot.mts <downloads> <output>`, and publish the files as the
+   GitHub release `sources-<year>`, with the credit that the license of each source asks for. Publish `types.txt` only
+   when its source allows that.
 3. In `builder/sources.json`, set `year`, `revision` (1 for a new year), and the `name`, `vintage`, `url` and `sha256`
    of each source that has a new version: `shasum -a 256 <file>` of the downloaded file.
 4. Build here: `node builder/build.mts <downloads> <output>`, both folders existing and outside this checkout. The build
@@ -45,9 +46,18 @@ takes a ZIP code out. A fix that changes nothing stops the build: remove it then
 
 ## How the types are found
 
-No free source lists the type of each ZIP code. `tagsOf` in `builder/postal.mts` reads it from the addresses of the
-tax-exempt organizations, and takes every other ZIP code as `standard`. Compared in December 2026 with the list of the
-Postal Service, which we may not publish:
+`types.txt` has the type of each ZIP code, and the build uses it as it is. `builder/types.mts` makes it from a CSV file with
+the columns `ZipCode`, `City` and `Classification`, where the class is the letter of the Postal Service: `P` for PO boxes,
+`U` for one organization, `M` for military mail, and empty for standard. The free database of
+https://www.zip-codes.com/free-zip-code-database.asp has these columns.
+
+To turn it on, add the published `types.txt` as the source `types` in `builder/sources.json` and raise `revision`.
+Tried on 2026-12-31 with the list of the Postal Service: 40,903 of our 41,202 ZIP codes are on it, and each got its listed
+type.
+
+For a ZIP code that is not on the list, and for all of them while there is no source `types`, `tagsOf` in
+`builder/postal.mts` reads the type from the addresses of the tax-exempt organizations, and takes every other ZIP code as
+`standard`. Compared in December 2026 with the list of the Postal Service, which we may not publish:
 
 | Tag        | ZIP codes                                                          | How many | Right |
 | ---------- | ------------------------------------------------------------------ | -------- | ----- |
