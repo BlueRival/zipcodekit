@@ -1,3 +1,7 @@
+## 0.5.6 - 2026-12-31
+
+- Internal: the data builder can read the type of each ZIP code from a list.
+
 ## 0.5.5 - 2026-12-31
 
 - Internal: the release workflow is on version 0.0.13 of the shared workflow.
