@@ -1,5 +1,11 @@
 # Change log
 
+## 0.5.7 - 2026-12-31
+
+- Added: `load` takes the type of each ZIP code from the US Postal Service's own list, which your computer downloads from there. `single-organization` and `military` are in use now.
+- Added: 583 more ZIP codes, 573 of them military. Every ZIP code on the Postal Service's list is in.
+- Changed: `load` needs to reach postalpro.usps.com, unless you load only `boundaries`.
+
 ## 0.5.6 - 2026-12-31
 
 - Internal: the data builder can read the type of each ZIP code from a list.
