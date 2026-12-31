@@ -139,9 +139,9 @@ function countsOf({ manifest, points, states, counties }: RealData) {
     inSeveral(counties),
     tagged('standard'),
     tagged('po-box'),
-    tagged(''),
     Math.round(largest / SQUARE_METERS),
     // The corners of all outlines, counted on 2026-12-28 in the boundaries of data-2026.2.
+    // The boundaries of data-2026.3 are the same.
     51_311_681,
   ];
 }

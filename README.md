@@ -418,13 +418,14 @@ Every record in `points` has `tags`, a list of text. The `find()` and `near()` m
 
 | Tag                   | Where mail goes                                                                                                           | ZIP codes |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------: |
-| `standard`            | Homes and businesses on streets.                                                                                          |    20,881 |
+| `standard`            | Homes and businesses on streets. Also the default when the type is unknown.                                               |    37,511 |
 | `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |     3,691 |
 | `single-organization` | One organization, such as a company, university or government office.                                                     |  None yet |
 | `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |  None yet |
 
-An empty `tags` list means the type is unknown. The list is empty for 16,630 ZIP codes. The list alone can't
-tell you whether a ZIP code is valid.
+Every ZIP code has a type. For 40% of them our sources don't show it, and they are `standard` by default. The
+tag doesn't show which ones have it by default. A ZIP code that is `standard` and has no area, with 0 for both
+`landM2` and `waterM2`, always has it by default, and is usually for PO boxes or one organization.
 
 ### States
 
@@ -495,11 +496,17 @@ less exact than points for ZIP codes with an area. Many ZIP codes share a single
 Washington DC, 136 ZIP codes share one point. In Denver, 13 ZIP codes share one point.
 
 The White House uses `20500`. The `find('20500')` call returns longitude -77.0355, latitude 38.8946,
-and an empty `tags` list. Both `landM2` and `waterM2` are 0. The state is DC and the county is District of Columbia.
+and the default tag `standard`. Both `landM2` and `waterM2` are 0. The state is DC and the county is District of Columbia.
 
 No free source lists the type of every ZIP code. Zipcode Kit works out the tags from addresses that the
-Internal Revenue Service publishes for US tax-exempt organizations. Compared with the Postal Service's own
-list, each of the two tags in use was right for about 99 of 100 ZIP codes.
+Internal Revenue Service publishes for US tax-exempt organizations. A ZIP code whose addresses don't show its
+type is `standard` by default. We compared the tags with the Postal Service's own list in December 2026:
+
+| Tag                               | Right for           |
+| --------------------------------- | ------------------- |
+| `po-box`                          | 99 of 100 ZIP codes |
+| `standard`, ZIP code with an area | 87 of 100 ZIP codes |
+| `standard`, ZIP code without area | 8 of 100 ZIP codes  |
 
 We know of ten regular ZIP codes that are missing. Military ZIP codes for addresses outside the US
 are also missing. Some ZIP codes in the data may no longer be in use. A failed lookup doesn't prove that a
@@ -526,7 +533,7 @@ Zipcode Kit uses Connecticut's former counties in its county records.
 
 Our public [GitHub workflow](https://github.com/BlueRival/zipcodekit/actions/workflows/data.yml)
 builds and signs the files. It publishes them in a
-[GitHub release](https://github.com/BlueRival/zipcodekit/releases/tag/data-2026.2).
+[GitHub release](https://github.com/BlueRival/zipcodekit/releases/tag/data-2026.3).
 Zipcode Kit checks each file against its published checksum before loading it.
 
 ## Writing a connector for another database
@@ -540,7 +547,7 @@ refuse it with `not_supported` before making any changes.
 The `zipcodekit` package exports the types `Connect`, `Connector`, `Destination`, `Tables`, `Load`, `Dataset`,
 `Batch`, `Part` and the record types. It also exports the constants `PARTS` and `TAGS` and the class `ConnectorError`.
 
-Each record of `points` has `tags`, a list that can be empty. Store it with the ZIP code and keep its order.
+Each record of `points` has `tags`, a list with one or two tags. Store it with the ZIP code and keep its order.
 
 The `zipcodekit/test-kit` package entry exports `connectorTests`, the tests your connector must pass. For a
 connector to a real database, use `databaseTests` instead. It holds the same tests and more: the tables of

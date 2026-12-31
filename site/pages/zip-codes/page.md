@@ -30,18 +30,20 @@ The US Postal Service doesn't publish a map of ZIP code areas. The US Census Bur
 
 Zipcode Kit has points for ZIP codes with and without a Census area. GeoNames supplies the points for ZIP codes without an area. Several ZIP codes in the same city can share one point.
 
-Every point has a `tags` list that tells you what kind of mail delivery the ZIP code is for, when that type is known.
+Every point has a `tags` list that tells you what kind of mail delivery the ZIP code is for.
 
 | Tag                   | Where mail goes                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `standard`            | Homes and businesses on streets.                                                                                          |
+| `standard`            | Homes and businesses on streets. Also the default when the type is unknown.                                               |
 | `po-box`              | PO boxes, the mailboxes people rent at a post office.                                                                     |
 | `single-organization` | One organization, such as a company, university or government office.                                                     |
 | `military`            | US military or diplomatic addresses. A second tag is `apo` for Army and Air Force, `fpo` for Navy or `dpo` for embassies. |
 
-No ZIP codes have `single-organization` or `military` tags. An empty `tags` list means the type is unknown. The list alone can't tell you whether a ZIP code is valid.
+No ZIP codes have `single-organization` or `military` tags yet.
 
-The White House uses `20500`. The lookup gives you longitude -77.0355 and latitude 38.8946, with no area and an empty `tags` list.
+For 40% of the ZIP codes our sources don't show the type, and they are `standard` by default. A ZIP code that is `standard` and has no area always has it by default. It's usually for PO boxes or one organization.
+
+The White House uses `20500`. The lookup gives you longitude -77.0355 and latitude 38.8946, with no area and the default tag `standard`.
 
 Denver's `80201` also has no area. Its point is at longitude -104.8568 and latitude 39.7263, with tags `["po-box"]`.
 
@@ -338,7 +340,9 @@ Palau, the Marshall Islands and the Federated States of Micronesia are countries
 
 The US Census Bureau's 2026 data supplies coordinates, sizes and boundaries for ZIP codes with an area. The state and county matches for those areas use the Bureau's 2020 data.
 
-Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations.
+Zipcode Kit works out the tags from addresses the Internal Revenue Service publishes for US tax-exempt organizations. ZIP codes whose addresses don't show a type are `standard` by default.
+
+We compared the tags with the Postal Service's own list in December 2026. The `po-box` tag was right for 99 of 100 ZIP codes. The `standard` tag was right for 87 of 100 ZIP codes with an area, and for 8 of 100 without one.
 
 The Census Bureau and IRS data are in the public domain. The published `manifest.json` lists the source of each field.
 
