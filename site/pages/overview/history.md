@@ -1,3 +1,7 @@
+## 0.5.5 - 2026-12-31
+
+- Internal: the release workflow is on version 0.0.13 of the shared workflow.
+
 ## 0.5.4 - 2026-12-31
 
 - Every ZIP code has a type tag. A ZIP code whose type is unknown is `standard` by default; before, its list of tags was empty.
