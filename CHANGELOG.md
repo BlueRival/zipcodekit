@@ -1,5 +1,10 @@
 # Change log
 
+## 0.5.8 - 2027-01-01
+
+- SECURITY.md says that version 0 is strictly for non-production use, and that all our software is used at your own risk and has no warranty.
+- SECURITY.md no longer promises a time for an answer or a fix for version 0.
+
 ## 0.5.7 - 2026-12-31
 
 - Added: `load` takes the type of each ZIP code from the US Postal Service's own list, which your computer downloads from there. `single-organization` and `military` are in use now.
